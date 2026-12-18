@@ -53,18 +53,18 @@ dialog.salonCollection {
 .collectionWords b {font-size:16px}
 .collectionWords span {font-size:13px;color:var(--collectionMuted)}
 .collectionSplit {display:grid;grid-template-columns:minmax(0,1fr) minmax(243px,.62fr);gap:var(--collectionGap);align-items:center}
-.collectionStage {display:grid;place-items:center;position:relative;min-width:0;overflow:hidden}
-.salonCollection .collectionFull {display:block;cursor:zoom-in;background:none;border:0;padding:0;width:100%;border-radius:0;touch-action:auto}
+.collectionStage {display:grid;grid-template-columns:minmax(0,1fr);place-items:center;position:relative;min-width:0;overflow:hidden}
+.salonCollection .collectionFull {position:relative;display:block;width:auto;cursor:zoom-in;background:none;border:0;padding:0;border-radius:9px;touch-action:pan-y pinch-zoom}
 .collectionFull:focus-visible {outline-offset:-3px}
 .collectionStage :is(img,canvas) {width:auto;max-width:100%;height:auto;display:block;max-height:65dvh;object-fit:contain;user-select:none;margin:0 auto;border-radius:9px}
-.collectionInfo {align-self:center;overflow-wrap:anywhere;min-width:0}
+.collectionInfo {align-self:center;min-width:0;overflow-wrap:anywhere;min-width:0}
 .salonCollection :is(.collectionInfo,.briefPinned) small {font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);font-weight:600}
 .salonCollection :is(.collectionInfo,.collectionBlank) h3 {font:800 clamp(30px,4vw,46px)/1.05 "Barlow Condensed",sans-serif;color:#fff6e8;margin:7px 0 15px}
 .salonCollection .collectionTags {flex-wrap:wrap;gap:6px}
 .collectionTags span {font-size:12px;padding:5px 9px;border-radius:9px;background:#f6d6fc12;color:var(--collectionMuted)}
 .commission,.briefPinned {border-left:2px solid var(--pink);padding:8px 12px;background:#fc61a90c;margin:15px 0 0}
 .salonCollection :is(.commission,.briefPinned) p {color:#fff6eb;margin:2px 0 0}
-.salonCollection .collectionActions {margin:18px 0 4px;flex-wrap:wrap}
+.salonCollection .collectionActions {margin:16px 0;flex-wrap:wrap}
 .collectionActions button {flex:1 1 115px;padding:11px 8px;font-size:15px}
 .salonCollection :is(.collectionActions,.collectionBlank,.collectionTools) button.primary {background:linear-gradient(100deg,var(--pink),#ff9673 72%,#ffc16f);font-weight:700;color:#2e0c22;min-height:44px;border:0;box-shadow:none}
 .salonCollection .collectionActions button.primary {flex:1 1 100%}
@@ -74,7 +74,7 @@ dialog.salonCollection {
 .collectionInfo details {border-top:1px solid var(--line);padding:12px 0 0;margin:6px 0 0}
 .collectionInfo summary {font-size:14px;margin:0;cursor:pointer}
 .collectionInfo pre {font-size:13px;line-height:1.6;max-height:40dvh;white-space:pre-wrap;overflow:auto}
-.collectionBlank {display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;min-height:330px;background:linear-gradient(75deg,#210e25eb,#200f2575 65%,#150d1a0a),url('sunset.webp?v=1') center 53%/cover;border-radius:16px;margin-top:var(--collectionGap);padding:clamp(20px,5vw,46px)}
+.collectionBlank {display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;min-height:min(350px,56dvh);background:linear-gradient(75deg,#210e25eb,#200f2575 65%,#150d1a0a),url('sunset.webp?v=1') center 53%/cover;border-radius:16px;margin-top:var(--collectionGap);padding:clamp(20px,5vw,46px)}
 .salonCollection .collectionBlank h3 {max-width:18ch;margin:0}
 .salonCollection .collectionBlank p {max-width:35ch;color:#fae2e7;margin:12px 0 20px}
 dialog.collectionZoom {width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;margin:0;background:#130c19f5;overflow:hidden}
@@ -91,11 +91,54 @@ dialog.collectionZoom button {position:absolute;right:16px;top:max(16px,env(safe
 .briefText {display:block;flex:1;padding:15px;font-size:15px;line-height:1.4}
 .briefStatus {padding:0 15px 14px;font-size:13px;color:var(--gold);width:100%}
 .briefStatus span+span {color:#ffa9c1}
-@keyframes salonUnveil {from{opacity:0;transform:scale(.97);filter:brightness(1.65)}to{opacity:1;transform:none;filter:none}}
-@keyframes salonWords {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:no-preference){
- .galleryReveal .collectionStage {animation:salonUnveil .56s ease-out both}
- .galleryReveal .collectionInfo {animation:salonWords .35s ease-out .18s both}
+/* Keep search results linked to the same records while stepping through the viewer. */
+.salonCollection>.line:first-child button {border-radius:50%;height:40px;width:40px;flex:none;padding:0}
+.salonCollection .ico {height:18px;width:18px}
+.salonCollection .collectionPages button {min-height:40px;width:40px}
+.salonCollection .collectionTools .collectionQuiet {gap:7px;min-height:40px}
+.salonCollection .collectionTools .collectionQuiet .ico {color:var(--gold);width:16px}
+.salonCollection .collectionSearch {display:flex;position:relative;align-items:center;min-width:0;flex:1 1 auto}
+.salonCollection .collectionSearch input {background:#180d1c99;width:100%;padding:10px 55px 10px 38px;min-width:0;font-size:16px}
+.collectionSearch input::placeholder {color:var(--collectionMuted);font-size:14px}
+.collectionSearch .ico {position:absolute;left:12px;pointer-events:none;color:var(--collectionMuted);width:17px}
+.collectionSearch .resultCount {pointer-events:none;position:absolute;right:12px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.salonCollection .clearCollection {flex:none}
+.salonCollection .collectionMiss {display:flex;flex-direction:column;align-items:center;margin:24px auto 12px}
+.salonCollection .collectionMiss p {margin:0 0 10px}
+.salonCollection .collectionMiss button {color:var(--gold);font-size:14px}
+.salonCollection .collectionStage {touch-action:pan-y pinch-zoom}
+.salonCollection .zoomHint {position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:32px;height:32px;background:#200c21ad;color:#fff2df;border:1px solid #fff8d950;border-radius:9px;pointer-events:none}
+.salonCollection .zoomHint .ico {width:16px;height:16px}
+.salonCollection .collectionInfo :is(h3,small) {overflow-wrap:anywhere}
+.salonCollection .briefPinned small {display:flex;gap:6px;align-items:center;line-height:1.3;letter-spacing:.08em}
+.salonCollection .briefPinned .ico {width:16px;height:16px}
+.salonCollection .briefPinned {margin-bottom:0}
+.salonCollection .briefCards {margin-top:14px}
+.salonCollection .collectionSearch:has(input:not(:placeholder-shown)) + .briefPinned {display:none}
+.salonCollection .briefCard.on {box-shadow:inset 0 0 0 1px #ff71ab}
+.salonCollection .briefCard.on .briefStatus span:first-child {color:#ff9bc0;font-weight:700}
+.salonCollection :is(.briefCard,.collectionCard,.collectionSearch,.collectionFull) {scroll-margin-top:78px;scroll-margin-bottom:8px}
+.salonCollection .collectionTools .primary {flex:0 0 auto}
+@keyframes salonUnveil {from{opacity:0;transform:translateY(10px) scale(.958)}to{opacity:1;transform:none}}
+@keyframes salonGlint {0%{transform:translateX(-115%) skewX(-18deg);opacity:0}35%{opacity:.78}100%{transform:translateX(130%) skewX(-18deg);opacity:0}}
+@keyframes salonWords {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes salonShift {from{opacity:.3;transform:translateX(var(--entryX,0px))}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference) {
+ .salonCollection :is(.briefCard,.collectionCard) {animation:salonWords .22s ease-out calc(var(--order)*28ms) backwards}
+ .galleryReveal .collectionStage {animation:salonUnveil .52s cubic-bezier(.15,.84,.27,1) both}
+ .galleryReveal .collectionFull {overflow:hidden}
+ .galleryReveal .collectionFull::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 12%,#fffad330 44%,#fff9dc58 51%,transparent 67%);animation:salonGlint .79s ease-out .15s both}
+ .galleryReveal .collectionInfo {animation:salonWords .31s ease-out .18s both}
+ .galleryOpen .collectionStage {animation:salonUnveil .26s ease-out both}
+ .galleryNext {--entryX:18px}
+ .galleryPrev {--entryX:-18px}
+ :is(.galleryNext,.galleryPrev) .collectionStage {animation:salonShift .22s ease-out both}
+ :is(.galleryNext,.galleryPrev,.galleryOpen) .collectionInfo {animation:salonWords .2s ease-out both}
+ .collectionZoom img {animation:salonUnveil .22s ease-out both}
+ .previewReady {animation:salonWords .16s ease-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ .salonCollection .collectionCard:hover :is(img,canvas),.salonCollection button:active {transform:none}
 }
 @media(max-width:800px){
  .collectionGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -103,22 +146,31 @@ dialog.collectionZoom button {position:absolute;right:16px;top:max(16px,env(safe
 }
 @media(max-width:640px){
  .collectionSplit {display:block}
- .collectionStage :is(img,canvas) {max-height:45dvh}
- .collectionInfo {margin-top:14px}
- .salonCollection .collectionActions {gap:6px;margin-top:12px}
+ .collectionStage :is(img,canvas) {max-height:min(43dvh,108vw)}
+ .collectionInfo {margin-top:10px}
+ .salonCollection .collectionActions {gap:6px;margin:10px 0 12px}
  .collectionActions button {font-size:14px;min-height:42px;flex:1 1 38%}
  .collectionGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ dialog.salonCollection {--collectionGap:12px;max-height:95dvh;overscroll-behavior:contain;border-radius:18px}
+ .salonCollection>.line:first-child {padding-block:8px}
+ .salonCollection :is(.collectionTools,.collectionPages) {gap:5px}
+ .salonCollection .collectionTools .collectionQuiet {font-size:13px;padding:4px 2px}
+ .salonCollection .collectionTools .primary {padding:8px 12px;gap:6px}
+ .salonCollection .collectionInfo small {font-size:10px;letter-spacing:.085em}
+ .salonCollection .briefCards {margin-top:10px}
+ .salonCollection .collectionSearch input {padding-block:8px}
+ .salonCollection .collectionSearch input::placeholder {font-size:13px}
  .collectionWords {padding:10px}
  .collectionWords b {font-size:15px}
  .collectionWords span {font-size:12px}
  .collectionTools {padding:8px 0}
  .collectionTools .primary {padding:10px}
- .salonCollection .collectionInfo h3 {margin:5px 0 9px}
- .briefTabs button {padding:9px}
+ .salonCollection .collectionInfo h3 {margin:3px 0 6px;font-size:28px}
+ .briefTabs button {padding:9px 10px}
 }
 @media(max-width:470px){
  .salonCollection button.briefCard {display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto 1fr auto}
- .briefPic {grid-column:1;grid-row:1/4;min-height:128px;height:100%;background-size:auto 400%;background-color:#321a34}
+ .briefPic {grid-column:1;grid-row:1/4;min-height:116px;height:100%;background-size:auto 400%;background-color:#321a34}
  .briefPic::after {height:101%;width:auto}
  .briefPic b {display:none}
  .briefText b {display:block;color:var(--gold);font:800 18px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 4px}
@@ -140,4 +192,34 @@ dialog.salonCollection:has(.collectionCard:only-child) {max-width:min(94vw,396px
  .collectionGrid:has(.collectionCard:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
  dialog.salonCollection:has(.collectionCard:nth-child(3):last-child) {max-width:min(94vw,812px)}
  .collectionGrid:has(.collectionCard:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(max-width:370px){
+ .salonCollection .briefTabs button {padding-inline:8px}
+ .salonCollection .collectionTools .primary {font-size:13px;padding:8px 11px}
+ .salonCollection .collectionTools .collectionQuiet {letter-spacing:-.01em}
+ .salonCollection .collectionPages {font-size:12px}
+ .salonCollection .briefPinned {margin-top:8px;padding:8px}
+ .salonCollection .briefPinned p {font-size:13px}
+ .salonCollection .briefStatus {gap:2px}
+}
+@media(max-width:640px) and (max-height:650px){
+ .salonCollection>.line:first-child {padding-block:5px}
+ .salonCollection .collectionStage :is(img,canvas) {max-height:37dvh}
+ .salonCollection .collectionTools {padding:4px 0}
+ .salonCollection .collectionInfo {margin-top:6px}
+ .salonCollection .collectionInfo small {line-height:1.3;display:block}
+ .salonCollection .collectionInfo h3 {font-size:24px}
+ .salonCollection .collectionActions {margin:8px 0}
+ .salonCollection .collectionActions button {min-height:40px;padding:8px 6px}
+ .salonCollection .briefPic {min-height:100px}
+ .salonCollection .briefText {padding-block:8px}
+ .salonCollection .briefStatus {padding-bottom:8px}
+ .salonCollection .briefCards {margin-top:8px}
+}
+@media(max-height:430px) and (min-width:480px){
+ .salonCollection .collectionSplit {display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,.94fr);align-items:start}
+ .salonCollection .collectionStage {position:sticky;top:56px}
+ .salonCollection .collectionStage :is(img,canvas) {max-height:58dvh}
+ .salonCollection .collectionInfo h3 {font-size:26px}
 }

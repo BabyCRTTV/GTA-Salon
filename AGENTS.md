@@ -12,7 +12,7 @@ Start in Unreal/README.md. The native project targets Unreal Engine 5.6 and Wind
 ## Source of truth
 
 - Blender art generators live under Unreal/SourceArt. Gallery/OceanDrive.blend is the editable, lit showcase, with cameras on frames 1 through 5. The generators make the runtime FBX and GLB. Hand edits to the showcase do not propagate automatically.
-- Unreal/Content/Salon/world.json contains positions and collision bounds in Unreal centimetres. Update both runtimes together. The room is 3D, the painter uses illustrated portraits. A future fully rigged model needs an explicit asset and animation pipeline.
+- Unreal/Content/Salon/world.json contains positions and collision bounds in Unreal centimetres. Update both runtimes together. The hosted mirror uses separate HumanForge rigs in WebGL 2 with an illustrated fallback. Follow README.md to rebuild avatar.js and preserve the asset licenses. Test both preview modes and the native CEF fallback. Run native/mirror_test.py and native/smoke.py from clean profiles.
 - The studio URL must keep supporting ?station=<id>&from=unreal and window.salonVisit(id). Do not expand the UE page binding beyond the limited wall preview. The existing web game must continue to function independently.
 - Maintain gtaSalon.vault version 1, gtaSalon.draft, historic option strings and backup compatibility. Do not alter existing portrait bytes, purge Album or automatically add anything to it. Preserve separate couple styling and shared scene state. Keep the game relaxed with no scoring, timers, random outfit generator or auto-favorites.
 - Never include the painter passcode, credentials, backups, private signing files, local player data or machine paths in commits.

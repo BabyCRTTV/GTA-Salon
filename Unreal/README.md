@@ -4,7 +4,7 @@ Walk around the salon in first person. Choose any workstation, style a fictional
 
 ## Build the Windows game
 
-The Unreal edition is a **source project**. It has not been compiled or playtested in Unreal yet. The room geometry, camera, walking, collision, lights, signs, directory and portrait wall run in UE. The actual styling controls, mirror, galleries and painting use the hosted GTA Salon page in an embedded Chromium panel. The models posing in the mirror are illustrated, with no rigged player avatar in this build. The hosted interface requires internet access.
+The Unreal edition is a **source project**. It has not been compiled or playtested in Unreal yet. The room geometry, camera, walking, collision, lights, signs, directory and portrait wall run in UE. The actual styling controls, mirror, galleries and painting use the hosted GTA Salon page in an embedded Chromium panel. The hosted panel offers a rigged WebGL 2 mirror and an illustrated fallback. Check WebGL availability in packaged CEF. The avatar is rendered inside the panel and is separate from the native Unreal scene. The hosted interface requires internet access.
 
 The pre-exported FBX and palette are included. To skip regenerating them, run `BuildSalon.cmd -SkipBlender` with UE and Visual Studio installed.
 

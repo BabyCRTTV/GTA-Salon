@@ -54,9 +54,10 @@ function settings(){
  <details><summary>Local posters and custom servers</summary><p>Local posters use 20 illustrated model bases and 16 background families. They approximate hair, colors, some makeup, jewelry, lighting and weather. They share poses, clothes and expressions and omit fine details, tattoos, pets and full-body framing.</p>
  <p>For a custom painting, copy the full Ticket to an image tool and import its result, or connect a private painter for one-button rendering. A connected painter receives your styling prompt and may incur charges. Check the result for accuracy.</p>
  <input id="endpoint" type="url" style="width:100%" placeholder="Private HTTPS painter URL" value="${esc(endpoint===studioURL?'':endpoint)}"><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Painter passcode"><button onclick="connect()">Apply</button><button onclick="$('endpoint').value='';connect()">Use local</button></div><p>Passcode lasts until reload. Never enter a provider API key here.</p></details>
+ <details><summary>Using the 3D mirror</summary><p>Drag to turn. Double-click to face forward. Choose View to change the camera without changing your portrait framing. The Art switch brings back the illustrated mirror. Both run on this device.</p><p>The 3D fitting uses shared cuts and outfit meshes. Some poses, props, ink and accessories are approximations. Companions are specified on the ticket. The painter uses your selections and may draw details differently.</p><a href="models/LICENSE.txt">Model credits</a></details>
  <h3>Keep your work</h3><p>Saved in this browser or app on this device. Export before clearing storage, uninstalling or changing devices. Restore merges missing records and keeps existing ones.</p>
  <div class="row"><button onclick="backup()">Export backup</button><label>Restore backup <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>
- <h3>GTA Salon · 0.3.0</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.exe" download>Desktop launcher</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
+ <h3>GTA Salon · 0.4.0</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.exe" download>Desktop launcher</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
 }
 function useLocal(){endpoint='';token='';localStorage.removeItem('gtaSalon.painter');modal.close();refresh()}
 async function readCode(file){
@@ -80,7 +81,7 @@ async function activatePainter(){
 }
 function connect(){let v=$('endpoint').value.trim();if(v&&!/^https:\/\//.test(v))return tell('Use an HTTPS endpoint')
  endpoint=v;token=v&&v!==studioURL?$('token').value:'';localStorage.setItem('gtaSalon.painter',v);modal.close();refresh()}
-async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.3.0')return tell('You have the latest version.');if(await askPlayer('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
+async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.4.0')return tell('You have the latest version.');if(await askPlayer('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
 const toData=b=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})
 async function download(b,name){
  if(window.SalonFiles){SalonFiles.save(name,(await toData(b)).split(',')[1]);return}

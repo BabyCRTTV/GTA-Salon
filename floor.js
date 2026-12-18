@@ -24,7 +24,7 @@ function populateFloor(){
  $('pins').innerHTML=floorData.stations.map((s,i)=>'<button hidden class="pin" title="'+esc(s.title)+'" aria-label="'+esc(s.title)+'" onclick="visitIndex('+i+')">'+ic(floorIcon(s.id))+'<span>'+esc(s.title)+'</span></button>').join('')
 }
 function visitIndex(i){if(i>=0)salonVisit(floorData.stations[i].id)}
-function projectFloor(i,points){
+function projectFloor(i,points,route){
  stationIndex=i
  let stored=[]
  for(const p of points.sort((a,b)=>a.distance-b.distance)){
@@ -39,6 +39,18 @@ function projectFloor(i,points){
  }
  Array.from($('pins').children).forEach((el,id)=>{if(!stored.some(p=>p.index===id))el.hidden=true})
  let b=$('use')
+ b.classList.toggle('enRoute',!!route)
+ if(route){
+  b.hidden=false
+  if(b.dataset.trip!==route.id){
+   b.dataset.trip=route.id
+   b.innerHTML='Walking to '+esc(floorData.stations[route.index].title)+' &nbsp; ✕'
+   b.onclick=()=>floorController.cancel()
+  }
+  b.style.setProperty('--walk',Math.round(route.progress*100)+'%')
+  return
+ }
+ delete b.dataset.trip
  b.hidden=i<0
  if(i>=0){b.innerHTML='<kbd>E</kbd> '+esc(floorData.stations[i].title)+ic('chevron-right');b.onclick=()=>visitIndex(i)}
 }
@@ -47,14 +59,17 @@ function explore(){
  if(inRoom())$('room').focus({preventScroll:true})
 }
 function leaveRoom(){
- if(inRoom())explore()
+ const away=inRoom()
+ if(away)explore()
  $('floor').hidden=true
  floorController?.pause()
  document.body.classList.remove('walking','cleanView')
  $('enter').classList.remove('on');$('studio').classList.add('on')
+ if(away)refreshMirror()
 }
 function salonVisit(id){
  if(!art.mirror?.complete)return
+ if(document.body.classList.contains('inspect'))inspectMirror()
  if($('ask').open)$('ask').close()
  if(modal.open)modal.close()
  leaveRoom()
@@ -65,7 +80,7 @@ function salonVisit(id){
 }
 async function launchRoom(){
  const script=document.createElement('script')
- script.src='ui/world.min.js?v=30'
+ script.src='ui/world.min.js?v=40'
  const loaded=new Promise((ok,no)=>{script.onload=ok;script.onerror=no})
  document.head.append(script)
  floorData=await (await asset('Unreal/Content/Salon/world.json?v=30')).json()
@@ -76,7 +91,9 @@ async function launchRoom(){
 async function enterRoom(){
  if(inEngine)return
  if(inRoom()){if(floorController)directory();return}
+ if(document.body.classList.contains('inspect'))inspectMirror()
  $('floor').hidden=false
+ pauseMirror()
  document.body.classList.add('walking')
  $('studio').classList.remove('on');$('enter').classList.add('on')
  $('loading').hidden=!!floorController
@@ -113,8 +130,10 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Home'&&floorController)travel(-1)
   if(e.code==='KeyR')salonVisit('run')
   if(e.code==='KeyK')salonVisit('deck')
-  if(e.code==='Escape')leaveRoom()
- }else if(e.code==='Escape'&&!inEngine)enterRoom()
+  if(e.code==='Escape'&&!floorController?.cancel())leaveRoom()
+ }else if(e.code==='Escape'&&document.body.classList.contains('inspect'))inspectMirror()
+ else if(e.code==='Slash'){e.preventDefault();finder()}
+ else if(e.code==='Escape'&&!inEngine)enterRoom()
  else if((e.metaKey||e.ctrlKey)&&['KeyZ','KeyY'].includes(e.code)){e.preventDefault();stepHistory(e.shiftKey||e.code==='KeyY'?1:-1)}
 })
 $('room').addEventListener('pointerdown',explore)

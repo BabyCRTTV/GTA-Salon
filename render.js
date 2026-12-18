@@ -49,11 +49,11 @@ const salonCosmetics=[
  ['Rose','Lilac','Sky'],['Wine','Wine','Indigo'],['Rose','Rose','Rose'],
  ['Rose','Blush','Champagne'],['Espresso','Wine','Graphite'],['Scarlet','Coral','Blue'],['Cocoa','Copper','Gold']
 ]
-function portrait(p,final){
+function portrait(p,final,thumb){
  const man=p.Model==='Man',idx=type(p.Cut,man),atlas=idx>=0
- const side=atlas||final?800:art.mirror.naturalHeight, ratio=side/800
+ const side=thumb||(atlas||final?800:art.mirror.naturalHeight), ratio=side/800
  let c=canvas(side),ctx=c.getContext('2d'),im=atlas?art[man?'him':'her']:art[final?'poster':'mirror']
- if(atlas){let n=im.width/3;ctx.drawImage(im,n*(idx%3)+5,n*Math.floor(idx/3)+5,n-10,n-10,0,0,800,800)}
+ if(atlas){let n=im.width/3;ctx.drawImage(im,n*(idx%3)+5,n*Math.floor(idx/3)+5,n-10,n-10,0,0,side,side)}
  else ctx.drawImage(im,man?im.height:0,0,im.height,im.height,0,0,side,side)
  let data=ctx.getImageData(0,0,side,side),d=data.data
  const [hc,tc]=(p.ColorHex?[p.ColorHex]:dye[p.Color]||dye['Dark brown']).map(rgb)
@@ -349,7 +349,7 @@ function sceneIndex(b){
  let j=[/diner|arcade/i,/hotel|house|chapel|penthouse/i,/club|jazz|rink/i,/library|shop/i,/lake|woods|waterfall/i,/moon|observatory/i].findIndex(r=>r.test(b))
  return j>=0?10+j:i===2&&/garden|orchard|rose/i.test(b)?3:Math.max(0,i)
 }
-function render(s,final=false){
+function render(s,final=false,live=false){
  let w=s.couple?1200:800,h=1000,c=canvas(w,h),ctx=c.getContext('2d'),sc=s.scene,n=sceneIndex(sc.Backdrop),a=art.scenes.width/4
  if(!final){
   const density=Math.min(1.5,Math.max(1,(window.devicePixelRatio||1)*.6))
@@ -401,6 +401,8 @@ function render(s,final=false){
   ctx.save()
   ctx.fillStyle=['','#7097bb42','#aadeff26','#ff7eac17','#30210838','#eb772523','#b7dce548','#ffdc8519','#ffac7420','#ad53ff17','#eee6e755','#ffe98513'][t]
   ctx.fillRect(0,0,w,h)
+  // Live particles use a separate canvas. Collectibles retain the original static pixels.
+  if(live&&!final&&t!==6&&t!==10){ctx.restore();return c}
   // Deterministic placement keeps repeat paintings byte-identical.
   const noise=i=>{let v=Math.sin(22.176*i+18.291)*83942.612;return v-Math.floor(v)}
   if(t===6||t===10){
@@ -440,3 +442,232 @@ function render(s,final=false){
  }
  return c
 }
+
+// The studio has one active transparent layer. Everything here uses the same
+// coordinate space and crop as the portrait, independent of screen density.
+const animateWeather=(()=>{
+ const tau=2*Math.PI
+ const wrap=x=>x-Math.floor(x)
+ const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+ const random=i=>wrap(Math.sin(i*17.289+30.786)*10783.072)
+ const sprites=new Map()
+ let dispose,phase=0,lastType=-1
+
+ // Rasterize detailed silhouettes and luminous halos once, away from the frame loop.
+ function sprite(type,variant){
+  const key=type*8+variant
+  if(sprites.has(key))return sprites.get(key)
+  const size=(type===6||type===10)?160:type===8?112:64
+  const image=canvas(size),g=image.getContext('2d')
+  g.translate(size/2,size/2)
+  g.scale(size/64,size/64)
+  const paint=(path,color,stroke,width=1)=>{
+   const p=new Path2D(path)
+   if(color){g.fillStyle=color;g.fill(p)}
+   if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke(p)}
+  }
+  const spot=(x,y,r,c)=>{
+   g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
+  }
+  const halo=colors=>{
+   const rad=g.createRadialGradient(0,0,0,0,0,32)
+   colors.forEach(([at,c])=>rad.addColorStop(at,c))
+   g.fillStyle=rad;g.fillRect(-32,-32,64,64)
+  }
+  if(type===1){
+   const fade=g.createLinearGradient(0,-31,0,31)
+   fade.addColorStop(0,'#bad8ff00');fade.addColorStop(1,'#eafaff')
+   paint('M0 -31 Q12 3 11 23 Q10 29 0 31 Q-12 30 -11 23Z',fade)
+  }
+  if(type===2){
+   halo([[0,'#ffffff'],[.27,'#fdffff'],[.46,variant?'#edfaff66':'#f6ffffca'],[1,'#c9eeff00']])
+  }
+  if(type===3){
+   const color=g.createLinearGradient(-18,-15,12,19)
+   color.addColorStop(0,'#fff5e4');color.addColorStop(.52,['#ff97bb','#ffbfd7','#ff84a4'][variant]);color.addColorStop(1,'#d92865')
+   paint('M-24 13C-19 -11 0 -26 15 -17L17 -9L24 -10C27 7 5 21 -24 13Z',color)
+   paint('M-22 13Q6 4 17 -9Q8 7 -22 13','#ffc4d6')
+  }
+  if(type===4||type===7){
+   halo([[0,'#fffbc6'],[.19,type===4?'#eaff66bc':'#ffca5b96'],[1,type===4?'#e9ff5400':'#ffd97400']])
+   if(type===4)spot(0,0,4.7,'#ffffef')
+   else paint('M0 -24Q2 -2 16 0Q2 2 0 24Q-2 2 -16 0Q-2 -2 0 -24','#fff9dd')
+  }
+  if(type===5){
+   paint('M-22 12C-19 -15 1 -24 27 -13Q22 -7 21 1L17 0Q15 16 -22 12Z',['#ffa633','#cf451f','#f47729'][variant])
+   paint('M-27 15Q-11 6 21 -11M-11 7L-8 -6M-3 3L10 7',null,'#fff09e',1.65)
+   paint('M-19 12Q12 18 26 -13Q15 -1 -19 12','#8e343069')
+  }
+  if(type===6||type===10){
+   halo([[0,type===6?'#bef2ff':'#fff7ef'],[.55,'#eafaff62'],[1,'#eafaff00']])
+  }
+  if(type===8){
+   const wing=['#ff9d38','#69e7f2','#ffa0d9'][variant]
+   for(const side of [1,-1]){
+    g.save();g.scale(side,1)
+    paint('M0 -3C32 -40 36 -10 16 1C32 19 7 30 0 3Z','#28142b')
+    paint('M2 -3Q28 -29 22 -10L14 -3ZM2 3Q18 3 16 10Q10 21 2 3Z',wing)
+    paint('M0 1L23 -15M2 2L14 13',null,'#271230',1)
+    for(const [x,y] of [[23,-18],[26,-14],[23,-9],[16,14]])spot(x,y,1.15,'#fff0cc')
+    paint('M0 -5Q1 -14 7 -15',null,'#211426',1.4)
+    g.restore()
+   }
+   spot(0,-5,2.8,'#23132a')
+   paint('M-2 -5Q-3 7 0 13Q3 7 2 -5Z','#21142a')
+  }
+  if(type===9){
+   paint('M-12 -18L8 -24L13 19L-7 24Z',['#ff3c92','#74eaff','#ffd248','#ff8157','#c886ff'][variant])
+   paint('M-9 2L10 -11L12 0L-8 13Z','#ffffff88')
+  }
+  sprites.set(key,image)
+  return image
+ }
+
+ function field(type,count){
+  const n=[0,120,86,43,37,35,9,42,10,75,9,7][type]
+  const variety=[0,1,2,3,1,3,1,1,3,5,1,1][type]
+  return Array.from({length:Math.ceil(n*count)},(_,i)=>({
+   left:random(i),start:random(i+150),depth:random(i+300),angle:tau*random(i+510),
+   speed:.6+random(i+720)*.75,img:type===11?null:sprite(type,i%variety)
+  }))
+ }
+
+ function draw(g,layer,particles,type,t,w,couple){
+  g.setTransform(layer.width/w,0,0,layer.height/1000,0,0)
+  g.clearRect(0,0,w,1000)
+  if(type===11){
+   g.save();g.globalCompositeOperation='lighter'
+   const beam=g.createRadialGradient(0,0,0,0,0,1220)
+   beam.addColorStop(0,'#fff9c4');beam.addColorStop(.45,'#fff3bc5c');beam.addColorStop(1,'#fdd58700')
+   g.fillStyle=beam;g.translate(-55,-58)
+   for(let j=0;j<particles.length;j++){
+    const p=particles[j]
+    g.save()
+    g.globalAlpha=.21+.12*Math.sin(p.angle+t*.64)
+    g.rotate(.15+j*.21+.08*Math.sin(t*.24+p.angle))
+    g.beginPath();g.moveTo(0,0);g.lineTo(1440,-50);g.lineTo(1440,60+185*p.depth);g.fill()
+    g.restore()
+   }
+   g.restore();return
+  }
+  for(const p of particles){
+   const k=p.depth,v=p.speed,a=p.angle,u=a+t*v
+   let x=p.left*w,y=p.start*1000,alpha=.38+.53*k,angle=0,sx,sy
+   if(type===6||type===10){
+    x+=145*Math.sin(u*.25)
+    y=720+p.start*340+52*Math.cos(u*.32)
+    sx=w*(.68+.43*k);sy=260+230*k
+    alpha=.12+.07*Math.cos(u*.57)
+   }else if(type===1){
+    y=1100*wrap(p.start+t*(.82+k*.88))-50
+    x=(w+56)*wrap(p.left-(y-500)*.192/(w+56))-28
+    angle=.19;sx=2.5+3*k;sy=22+55*k;alpha=.33+k*.35
+   }else if(type===4||type===7){
+    const blink=(.5+.5*Math.sin(u*2.48))**2
+    alpha=type===7?blink:.19+.81*blink
+    x+=Math.cos(.83*u)*(type===4?49:9)
+    y+=Math.sin(.54*u)*(type===4?77:13)
+    sx=sy=(type===4?37:26)*(1+.57*k)*(.66+.42*blink)
+    if(type===7)angle=.3*Math.sin(u*1.5)
+   }else if(type===8){
+    y=1140*wrap(p.start-.05*t*v)-70+30*Math.cos(1.9*u)
+    x+=98*Math.sin(.94*u)+28*Math.sin(u*2)
+    angle=.58*Math.cos(.94*u)
+    sy=42+k*53;sx=sy*(.29+.71*Math.abs(Math.cos(9*u)))
+    alpha=.68+.31*k
+   }else{
+    const snow=type===2,confetti=type===9
+    const speed=snow?.042:confetti?.186:.082
+    y=1110*wrap(p.start+t*speed*(.59+.8*k)*v)-55
+    const drift=(snow?23:51)*Math.sin(u*1.35)+y*(snow?.08:.15)
+    x=(w+80)*wrap(p.left+drift/(w+80))-40
+    if(snow){
+     sx=sy=7+16*k*k
+    }else{
+     angle=a+Math.sin(u*1.73)+(confetti?3:.55)*u
+     sx=(confetti?18:type===5?39:31)*(1+.73*k)
+     sy=sx*(.26+.74*Math.abs(Math.sin(u*2.63)))
+    }
+   }
+   // Ease particles away from both faces rather than clipping at a hard edge.
+   const dx=Math.abs(x/w-.5)
+   const side=smooth((Math.abs(dx-(couple?.23:0))-(couple?.12:.17))/.10)
+   const vertical=smooth(Math.abs((y-300)/240)-.56)
+   alpha*=Math.max(vertical,side)
+   if(alpha<.015)continue
+   g.globalAlpha=alpha
+   if(angle){
+    g.save();g.translate(x,y);g.rotate(angle)
+    g.drawImage(p.img,-sx/2,-sy/2,sx,sy);g.restore()
+   }else g.drawImage(p.img,x-sx/2,y-sy/2,sx,sy)
+  }
+  g.globalAlpha=1
+ }
+
+ return function animateWeather(mirror,state){
+  dispose?.()
+  dispose=null
+  const type=menus.Scene.Weather.indexOf(state.scene.Weather)
+  if(type<1||!mirror.firstElementChild)return
+  if(lastType!==type)phase=0
+  lastType=type
+  const couple=state.couple,w=couple?1200:800
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const mobile=matchMedia('(pointer: coarse)').matches||innerWidth<760
+  const particles=field(type,(mobile?.72:1)*(couple?1.2:1))
+  const layer=canvas(w,1000),g=layer.getContext('2d')
+  layer.className='weatherLayer'
+  layer.setAttribute('aria-hidden','true')
+  layer.style.cssText='position:absolute;inset:0;pointer-events:none;object-fit:'+(couple?'contain':'cover')
+  mirror.appendChild(layer)
+
+  let visible=true,frame=0,last=0,stopped=false
+  function blocked(){
+   return stopped||!visible||document.hidden||!layer.isConnected||document.body.classList.contains('walking')||
+    !!document.querySelector('dialog[open]')||!!mirror.querySelector('#previous')
+  }
+  function tick(now){
+   frame=0
+   if(blocked()||motion.matches)return
+   const elapsed=now-last
+   if(elapsed>=1000/(mobile?30:60)-1){
+    if(last)phase+=Math.min(elapsed,72)/1000
+    last=now
+    draw(g,layer,particles,type,phase,w,couple)
+   }
+   frame=requestAnimationFrame(tick)
+  }
+  function sync(){
+   if(stopped)return
+   if(frame)cancelAnimationFrame(frame)
+   frame=last=0
+   if(blocked())return
+   const mw=mirror.clientWidth,mh=mirror.clientHeight
+   if(!mw||!mh)return
+   const fit=(couple?Math.min:Math.max)(mw/w,mh/1000)
+   const density=Math.min(mobile?.78:1.2,fit*Math.min(2,devicePixelRatio||1))
+   const width=Math.max(1,Math.round(w*density)),height=Math.max(1,Math.round(1000*density))
+   if(layer.width!==width||layer.height!==height){layer.width=width;layer.height=height}
+   draw(g,layer,particles,type,phase,w,couple)
+   if(!motion.matches)frame=requestAnimationFrame(tick)
+  }
+  const watch=new MutationObserver(sync)
+  watch.observe(document.body,{attributes:true,attributeFilter:['class']})
+  watch.observe(mirror,{childList:true})
+  for(const dialog of document.querySelectorAll('dialog'))watch.observe(dialog,{attributes:true,attributeFilter:['open']})
+  const bounds=new ResizeObserver(sync)
+  bounds.observe(mirror)
+  const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()})
+  view.observe(mirror)
+  motion.addEventListener('change',sync)
+  document.addEventListener('visibilitychange',sync)
+  dispose=()=>{
+   stopped=true;cancelAnimationFrame(frame)
+   watch.disconnect();bounds.disconnect();view.disconnect()
+   document.removeEventListener('visibilitychange',sync)
+   motion.removeEventListener('change',sync)
+   layer.remove()
+  }
+  sync()
+ }
+})()

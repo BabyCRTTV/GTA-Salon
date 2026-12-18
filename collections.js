@@ -1,9 +1,11 @@
 // Runway and Album share a viewer. Only send() writes a Runway portrait to the Album.
 let rows=[], urls=[], lookObserver, collectionEpoch=0
+let collectionQuery='', collectionIndices=[]
 const labels={run:'Runway',album:'Lookbook Album',looks:'Saved looks'}
 const collectionDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'})
 function collectionReset(){
  lookObserver?.disconnect()
+ lookObserver=null
  urls.forEach(u=>URL.revokeObjectURL(u))
  urls=[]
 }
@@ -16,6 +18,13 @@ function collectionImage(image){
 function collectionOpen(title,contents,theme){
  pop(title,contents)
  modal.classList.add('salonCollection',theme)
+ const closeButton=modal.querySelector('[aria-label="Close"]')
+ if(closeButton){
+  closeButton.textContent='✕'
+  // Reusing an open dialog detaches the old focus target. Keep navigation in the dialog.
+  if(!modal.contains(document.activeElement))closeButton.focus({preventScroll:true})
+ }
+ modal.querySelectorAll('.briefCard,.collectionCard').forEach((card,i)=>card.style.setProperty('--order',Math.min(i,6)))
 }
 function collectionBtn(label,action,style=''){
  return '<button type="button" class="'+style+'" onclick="'+action+'">'+label+'</button>'
@@ -44,7 +53,7 @@ function previewLooks(){
  function next(){
   if(lookObserver!==observer||!modal.open)return
   const canvas=queue.shift()
-  if(canvas?.isConnected){
+  if(canvas?.isConnected && !canvas.closest('[hidden]')){
    try{
     const look=rows[+canvas.dataset.look].state
     const source=render(look)
@@ -58,16 +67,66 @@ function previewLooks(){
     canvas.replaceWith(document.createTextNode('Saved styling'))
    }
   }
+  if(canvas?.isConnected&&canvas.closest('[hidden]'))observer.observe(canvas)
   if(queue.length)requestAnimationFrame(next)
   else observer.scheduled=false
  }
  modal.querySelectorAll('[data-look]').forEach(c=>observer.observe(c))
+}
+// Only filter the view. Storage order and row IDs never depend on a search.
+function collectionSearch(hint){
+ return '<div class="collectionSearch">'+ic('search')+
+  '<input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="'+hint+'" placeholder="'+hint+'">'+
+  '<span class="resultCount" role="status"></span></div>'
+}
+function collectionText(item){
+ const s=item.state,cast=s.people.slice(0,s.couple?2:1)
+ return [item.name,item.mode,s.couple?'couple':'solo',s.brief?.text,briefTitles[s.brief?.id],
+  ...Object.values(s.scene),...cast.flatMap(p=>Object.values(p))].flat().filter(Boolean).join(' ')
+}
+function collectionFilter(index,query=''){
+ const field=modal.querySelector('.collectionSearch input')
+ if(!field)return
+ const galleryList=modal.classList.contains('collectionOverview')
+ const cards=[...modal.querySelectorAll('.collectionCard,.briefCard')]
+ const display=modal.querySelector('.resultCount')
+ const empty=modal.querySelector('.collectionMiss')
+ const clear=modal.querySelector('.clearCollection')
+ const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ const texts=index.map(normalize)
+ function filter(){
+  const terms=normalize(field.value).trim().split(/\s+/)
+  const matches=[]
+  cards.forEach((el,i)=>{
+   el.hidden=!terms.every(term=>texts[i].includes(term))
+   if(!el.hidden)matches.push(i)
+  })
+  if(galleryList){
+   collectionQuery=field.value
+   collectionIndices=matches
+  }
+  if(clear)clear.hidden=!!field.value.trim()
+  if(!galleryList)modal.querySelector('.collectionTools .primary').disabled=!matches.length
+  empty.hidden=!!matches.length
+  display.textContent=matches.length===cards.length?String(cards.length):matches.length+' / '+cards.length
+  display.setAttribute('aria-label',matches.length+' matches')
+  modal.scrollTop=0
+ }
+ field.value=query
+ field.addEventListener('input',filter)
+ empty.querySelector('button').onclick=()=>{field.value='';filter();field.focus()}
+ filter()
+}
+function collectionMiss(){
+ return '<div class="collectionMiss" hidden><p>No matches found</p><button>Clear search</button></div>'
 }
 async function gallery(k,id){
  const epoch=++collectionEpoch
  const items=await all(k)
  if(epoch!==collectionEpoch)return
  rows=items.sort((a,b)=>b.date-a.date)
+ collectionQuery=''
+ collectionIndices=rows.map((_,i)=>i)
  const i=rows.findIndex(r=>r.id===id)
  if(i!==-1)collectionDetail(k,i,true)
  else collectionGrid(k)
@@ -83,61 +142,110 @@ function collectionGrid(k,returnIndex){
   }[k]
   contents='<div class="collectionBlank"><h3>'+title+'</h3><p>'+copy+'</p>'+collectionBtn(action,k==='album'?"gallery('run')":'modal.close()','primary')+'</div>'
  }else{
-  const toolbar='<div class="collectionTools"><span>'+rows.length+' '+(k==='looks'?'look':'portrait')+(rows.length===1?'':'s')+'</span>'+
-   (k==='run'?collectionBtn('Clear Runway','clearRun()','collectionQuiet'):'')+'</div>'
-  contents=toolbar+'<div class="collectionGrid">'+rows.map((r,i)=>{
-   const preview=r.image?'<img loading="lazy" decoding="async" alt="" src="'+collectionImage(r.image)+'">':lookThumb(i)
+  const find=rows.length>1?collectionSearch(k==='looks'?'Find looks':'Find portraits'):'<span>'+(k==='looks'?'1 look':'1 portrait')+'</span>'
+  const toolbar='<div class="collectionTools">'+find+
+   (k==='run'?collectionBtn('Clear Runway','clearRun()','collectionQuiet clearCollection'):'')+'</div>'
+  contents=toolbar+collectionMiss()+'<div class="collectionGrid">'+rows.map((r,i)=>{
+   const preview=r.image?'<img loading="'+(i<4?'eager':'lazy')+'" decoding="async" alt="" src="'+collectionImage(r.image)+'">':lookThumb(i)
    return collectionBtn('<span class="collectionPreview'+(r.state.couple?' pairPreview':'')+'">'+preview+'</span><span class="collectionWords"><b>'+esc(r.name)+'</b><span>'+esc(r.state.scene.Backdrop)+' · '+(r.state.couple?'Couple':'Solo')+'</span></span>',"collectionDetail('"+k+"',"+i+")",'collectionCard')
   }).join('')+'</div>'
  }
  collectionOpen(labels[k],contents,'collectionOverview')
+ if(rows.length>1)collectionFilter(rows.map(collectionText),collectionQuery)
  if(k==='looks'&&rows.length)previewLooks()
- if(returnIndex!=null)modal.querySelectorAll('.collectionCard')[returnIndex]?.focus()
+ if(returnIndex!=null){
+  const prev=modal.querySelectorAll('.collectionCard')[returnIndex]
+  prev?.focus({preventScroll:true})
+  prev?.scrollIntoView({block:'nearest'})
+ }
 }
-function collectionDetail(k,i,reveal=false){
+function collectionDetail(k,i,reveal=false,step=0){
  const r=rows[i]
  if(!r)return
  collectionReset()
  const scene=r.state.scene
  const tags=[scene.Backdrop,scene.Framing,scene.Lighting,scene.Weather].filter(v=>v&&v!=='None')
  const data=[r.state.couple?'Couple':'Solo',r.mode||'Saved look',Number.isFinite(r.date)?collectionDate.format(r.date):''].filter(Boolean)
- const back=collectionBtn('← &nbsp; All '+(k==='looks'?'looks':'portraits'),"collectionGrid('"+k+"',"+i+")",'collectionQuiet')
- const pagination=rows.length>1?'<div class="collectionPages"><button aria-label="Previous item" onclick="collectionDetail(\''+k+'\','+((i+rows.length-1)%rows.length)+')">←</button><span>'+(i+1)+' / '+rows.length+'</span><button aria-label="Next item" onclick="collectionDetail(\''+k+'\','+((i+1)%rows.length)+')">→</button></div>':''
+ const back=collectionBtn(ic('grid-2x2')+(collectionQuery?'Results':k==='looks'?'All looks':'All portraits'),"collectionGrid('"+k+"',"+i+")",'collectionQuiet')
+ const total=collectionIndices.length,position=collectionIndices.indexOf(i)
+ const adjacent=dir=>collectionIndices[(position+dir+total)%total]
+ const arrow=dir=>'<button aria-label="'+(dir>0?'Next':'Previous')+' item" onclick="collectionDetail(\''+k+'\','+adjacent(dir)+',false,'+dir+')">'+ic(dir>0?'arrow-right':'arrow-left')+'</button>'
+ const pages=total>1?'<div class="collectionPages">'+arrow(-1)+'<span aria-live="polite">'+(position+1)+' / '+total+'</span>'+arrow(1)+'</div>':''
  const preview=r.image?'<img src="'+collectionImage(r.image)+'" alt="'+esc(r.name)+'">':lookThumb(i)
- const art=r.image?'<button aria-label="Enlarge portrait" class="collectionFull" onclick="zoomCollection(this)">'+preview+'</button>':preview
- const actions=(k==='run'?collectionBtn('Send to Album','send('+i+')','primary'):'')+
-  collectionBtn(k==='looks'?'Load look':'Restyle','loadLook('+i+')',k==='run'?'':'primary')+
+ const art=r.image?'<button aria-label="Enlarge portrait" class="collectionFull" onclick="zoomCollection(this)">'+preview+'<span class="zoomHint">'+ic('maximize-2')+'</span></button>':preview
+ const actions=(k==='run'?collectionBtn(ic('book-open')+'Send to Album','send('+i+')','primary'):'')+
+  collectionBtn(k==='looks'?ic('bookmark-check')+'Load look':'Restyle','loadLook('+i+')',k==='run'?'':'primary')+
   (r.image?collectionBtn('Download','downloadRow('+i+')'):'')
  const edit=k==='album'?'':'<div class="collectionEdit">'+collectionBtn('Rename',"renameItem('"+k+"',"+i+")",'collectionQuiet')+collectionBtn('Delete',"removeItem('"+k+"',"+i+")",'collectionQuiet')+'</div>'
- const contents='<div class="collectionTools">'+back+pagination+'</div>'+
-  '<div class="collectionSplit'+(reveal?' galleryReveal':'')+'"><div class="collectionStage">'+art+'</div>'+
+ const motion=reveal?'galleryReveal':step>0?'galleryNext':step<0?'galleryPrev':'galleryOpen'
+ const contents='<div class="collectionTools">'+back+pages+'</div>'+
+  '<div class="collectionSplit '+motion+'"><div class="collectionStage">'+art+'</div>'+
   '<div class="collectionInfo"><small>'+esc(data.join(' · '))+'</small><h3>'+esc(r.name)+'</h3>'+
+  '<div class="collectionActions">'+actions+'</div><p role="status" class="collectionNote"></p>'+
   '<div class="collectionTags">'+tags.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>'+
   (r.state.brief?'<div class="commission"><small>Client brief</small><p>'+esc(r.state.brief.text)+'</p></div>':'')+
-  '<div class="collectionActions">'+actions+'</div><p role="status" class="collectionNote"></p>'+edit+
-  '<details><summary>Portrait ticket</summary><pre>'+esc(r.ticket)+'</pre></details></div></div>'
+  edit+'<details><summary>Portrait ticket</summary><pre>'+esc(r.ticket)+'</pre></details></div></div>'
  collectionOpen(labels[k],contents,'collectionView')
  if(k==='looks')previewLooks()
- if(rows.length>1){
+ if(total>1){
   const stage=modal.querySelector('.collectionStage')
+  if(step)modal.querySelectorAll('.collectionPages button')[Number(step>0)].focus({preventScroll:true})
   let start
-  stage.addEventListener('touchstart',event=>{start=event.touches.length===1?event.touches[0]:null},{passive:true})
-  stage.addEventListener('touchmove',event=>{if(event.touches.length>1)start=null},{passive:true})
-  stage.addEventListener('touchend',event=>{
-   if(!start||event.touches.length)return
-   const end=event.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
-   if(Math.abs(dx)>Math.max(55,Math.abs(dy)*1.8))collectionDetail(k,(i+(dx<0?1:rows.length-1))%rows.length)
+  stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true})
+  stage.addEventListener('touchmove',e=>{if(e.touches.length>1)start=null},{passive:true})
+  stage.addEventListener('touchend',e=>{
+   if(!start||e.touches.length)return
+   const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
+   if(Math.abs(dx)>Math.max(48,Math.abs(dy)*1.8)){
+    const dir=dx<0?1:-1
+    collectionDetail(k,adjacent(dir),false,dir)
+   }
   },{passive:true})
  }
 }
 modal.addEventListener('keydown',event=>{
- if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return
- if(!['ArrowLeft','ArrowRight'].includes(event.key))return
+ if(!modal.classList.contains('salonCollection')||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return
+ const key=event.key,field=modal.querySelector('.collectionSearch input')
+ const cards=[...modal.querySelectorAll('.collectionCard:not([hidden]),.briefCard:not([hidden])')]
+ if(field&&event.target===field){
+  if(key==='Escape'&&field.value){
+   event.preventDefault()
+   field.value=''
+   field.dispatchEvent(new Event('input'))
+  }else if((key==='Enter'||key==='ArrowDown')&&cards.length){
+   event.preventDefault()
+   if(key==='Enter'&&modal.classList.contains('collectionOverview'))cards[0].click()
+   else cards[0].focus()
+  }
+  return
+ }
+ if(field&&(key==='/'||key.length===1&&key.trim())){
+  event.preventDefault()
+  field.focus()
+  if(key==='/')field.select()
+  else{field.value+=key;field.dispatchEvent(new Event('input'))}
+  return
+ }
+ const current=cards.indexOf(event.target)
+ if(current>=0&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(key)){
+  event.preventDefault()
+  const columns=getComputedStyle(cards[current].parentNode).gridTemplateColumns.split(' ').length
+  const next={ArrowLeft:current-1,ArrowRight:current+1,ArrowUp:current-columns,ArrowDown:current+columns,Home:0,End:cards.length-1}[key]
+  if(next<0&&field)field.focus()
+  else cards[Math.max(0,Math.min(cards.length-1,next))].focus()
+  return
+ }
+ if(key==='Escape'&&modal.classList.contains('collectionView')){
+  event.preventDefault()
+  modal.querySelector('.collectionTools .collectionQuiet').click()
+  return
+ }
+ if(!['ArrowLeft','ArrowRight'].includes(key))return
  const navigation=modal.querySelectorAll('.collectionPages button')
- if(!navigation.length)return
- event.preventDefault()
- navigation[Number(event.key==='ArrowRight')].click()
- modal.querySelector('.collectionFull, .collectionPages button')?.focus({preventScroll:true})
+ if(navigation.length){
+  event.preventDefault()
+  navigation[Number(key==='ArrowRight')].click()
+ }
 })
 function zoomCollection(button){
  const lightbox=document.createElement('dialog')
@@ -215,21 +323,32 @@ async function deck(couple=state.couple){
  const done=new Set((await all('history')).map(b=>b.id))
  if(epoch!==collectionEpoch)return
  collectionReset()
- const tabs='<div class="briefTabs">'+btn('Solo','deck(false)',!couple)+btn('Couple','deck(true)',couple)+'</div>'
+ const tabs='<div class="briefTabs">'+btn('Solo','deck(false)',!couple)+btn('Couple','deck(true)',!!couple)+'</div>'
  const currentId=state.brief?.id
- const pin=state.brief?'<div class="briefPinned"><div><small>Pinned</small><p>'+esc(state.brief.text)+'</p></div>'+collectionBtn('Unpin','pinBrief(-1)','collectionQuiet')+'</div>':''
+ const briefContext=state.brief&&couple!==state.brief.couple?'<p>'+esc(state.brief.text)+'</p>':''
+ const pin=state.brief?'<div class="briefPinned"><div><small>'+ic('bookmark-check')+'Pinned · '+esc(briefTitles[currentId])+'</small>'+briefContext+'</div>'+collectionBtn('Unpin','pinBrief(-1)','collectionQuiet')+'</div>':''
  const first=couple?36:0,count=couple?12:36
- const draw=collectionBtn('Draw a brief','pinBrief('+(first+Math.floor(Math.random()*count))+')','primary')
- const cards=briefs.slice(first,first+count).map((text,i)=>{
-  const id=first+i,swatch=briefScenes[id]
+ const draw=collectionBtn(ic('layers')+'Draw a brief','drawClientBrief()','primary')
+ const ids=Array.from({length:count},(_,i)=>first+i)
+ if(ids.includes(currentId))ids.unshift(ids.splice(ids.indexOf(currentId),1)[0])
+ const cards=ids.map(id=>{
+  const swatch=briefScenes[id]
   const pos=(swatch%4*100/3)+'% '+(Math.floor(swatch/4)*100/3)+'%'
   return btn('<span class="briefPic" style="--tile:'+pos+'"><b>'+esc(briefTitles[id])+'</b></span>'+
-   '<span class="briefText"><b>'+esc(briefTitles[id])+'</b>'+esc(text)+'</span><span class="briefStatus"><span>'+(id===currentId?'Pinned':'Pin brief →')+'</span><span>'+(done.has(id)?'✓ Painted':'')+'</span></span>',
+   '<span class="briefText"><b>'+esc(briefTitles[id])+'</b>'+esc(briefs[id])+'</span><span class="briefStatus"><span>'+(id===currentId?'Pinned':'Pin brief →')+'</span><span>'+(done.has(id)?'✓ Painted':'')+'</span></span>',
    'pinBrief('+id+')',id===currentId,'briefCard')
  }).join('')
- collectionOpen('Client briefs',pin+'<div class="collectionTools">'+tabs+draw+'</div><div class="briefCards">'+cards+'</div>','briefBook')
+ collectionOpen('Client briefs','<div class="collectionTools">'+tabs+draw+'</div>'+collectionSearch('Find a brief')+pin+collectionMiss()+'<div class="briefCards">'+cards+'</div>','briefBook')
+ collectionFilter(ids.map(id=>[briefTitles[id],briefs[id],done.has(id)?'painted':'new'].join(' ')))
+}
+function drawClientBrief(){
+ const cards=[...modal.querySelectorAll('.briefCard:not([hidden])')]
+ const fresh=cards.filter(el=>!el.classList.contains('on'))
+ const pool=fresh.length?fresh:cards
+ if(pool.length)pool[Math.floor(Math.random()*pool.length)].click()
 }
 function pinBrief(id){
+ if(id>=0&&state.brief?.id===id){modal.close();leaveRoom();return}
  if(typeof checkpoint==='function')checkpoint()
  if(id<0)delete state.brief
  else {
