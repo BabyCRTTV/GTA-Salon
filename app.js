@@ -1,3 +1,4 @@
+const studioURL='https://gta-salon-painter.8bittrade.workers.dev/'
 const $=id=>document.getElementById(id),modal=$('modal'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
 const person=man=>({Model:man?'Man':'Woman','Skin tone':tones[3],Cut:man?'Side part':'Long waves',Color:man?'Espresso':'Dark brown',Theme:'City chic',Extras:'Include extras',Mood:'Soft smile',...(man?{Beard:'Clean-shaven'}:{})})
 let state=JSON.parse(localStorage.getItem('gtaSalon.draft')||'null')||{people:[person(false),person(true)],couple:false,scene:{Backdrop:'Sunset salon',Pose:poses[0],Framing:'Waist-up',Lighting:'Natural',Weather:'None'}},who=0,station='Character',key='Model',endpoint=localStorage.getItem('gtaSalon.painter')||'',token='',busy=false
@@ -11,7 +12,7 @@ function switchMode(c,i=0){state.couple=c;who=i;if(!c&&state.brief?.couple||c&&s
 function refresh(){
  localStorage.setItem('gtaSalon.draft',JSON.stringify(state))
  let c=render(state);if(state.couple)c.className='pair';$('mirror').replaceChildren(c)
- $('engine').textContent=(endpoint?'Connected painter':'Local poster • simplified styling')+'  ⚙︎'
+ $('engine').textContent=(endpoint===studioURL?(token?'✦ AI painter ready':'Unlock AI painter'):endpoint?'Connected painter':'Local • Enable AI painter')+'  ⚙︎'
  $('pin').textContent=state.brief?'✧  '+state.brief.text:''
  $('pin').onclick=deck
 }
@@ -81,16 +82,18 @@ async function addPortrait(image,s,mode){
 }
 async function paint(){
  if(busy)return
+ if(endpoint===studioURL&&!token)return settings()
+ const painter=endpoint
  busy=true;$('paint').disabled=true;$('paint').textContent='Painting…'
  let s=snapshot()
  try{
  let image
  if(endpoint){
- let r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:ticket(s),size:s.couple?'1536x1024':'1024x1536'})})
- if(!r.ok)throw Error('Painter returned '+r.status)
+ let r=await fetch(painter,{redirect:'error',method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:ticket(s),size:s.couple?'1536x1024':'1024x1536'})})
+ if(!r.ok)throw Error(({401:'Unlock the painter in settings',429:'Painter usage limit reached. Try again later',502:'The image service could not complete this portrait'})[r.status]||'Painter returned '+r.status)
  image=await r.blob();await validate(image)
  }else image=await new Promise(resolve=>render(s,true).toBlob(resolve,'image/webp',.96))
- await addPortrait(image,s,endpoint?'Connected painter':'Local poster')
+ await addPortrait(image,s,painter===studioURL?'AI portrait':painter?'Connected painter':'Local poster')
  }catch(e){tell(e.message+'. Your selections are still here.')}
  finally{busy=false;$('paint').disabled=false;$('paint').textContent='✦  Paint portrait'}
 }
@@ -127,16 +130,43 @@ function pinBrief(id){if(id<0)delete state.brief;else {state.brief={id,text:brie
 window.onunhandledrejection=e=>tell(e.reason?.message||'Unable to save. Check free space.')
 ready.then(()=>go('Character')).catch(e=>tell('Studio failed to load. '+e.message))
 function settings(){
- pop('Studio settings',`<h3>Portrait painter</h3><p>Local posters use 20 illustrated model bases and 16 background families. They approximate hair, colors, some makeup, jewelry, lighting and weather. They share poses, clothes and expressions and omit fine details, tattoos, pets and full-body framing.</p>
+ pop('Studio settings',`<h3>✦ AI portrait studio</h3>
+ <p>Paint from your full ticket with FLUX.2 Klein on Cloudflare. Only the ticket is sent when you paint. The studio uses the owner's shared daily allowance. Paid accounts can incur overage charges. Check hands, jewelry and other fine details.</p>
+ <div class="row"><input type="password" id="salonCode" autocomplete="off" placeholder="Private studio code" aria-label="Private studio code"><button class="primary" id="unlock" onclick="activatePainter()">Enable AI</button></div>
+ <p>Or select your private code file. Access lasts until you reload.</p>
+ <input style="max-width:100%" type="file" accept=".txt,text/plain" id="studioFile" onchange="readCode(this.files[0])">
+ <p id="authStatus" role="status">${endpoint===studioURL&&token?'AI enabled':endpoint?'Painter selected':'Local poster active'}</p>
+ <button onclick="useLocal()">Use local posters</button>
+ <details><summary>Local posters and custom servers</summary><p>Local posters use 20 illustrated model bases and 16 background families. They approximate hair, colors, some makeup, jewelry, lighting and weather. They share poses, clothes and expressions and omit fine details, tattoos, pets and full-body framing.</p>
  <p>For a custom painting, copy the full Ticket to an image tool and import its result, or connect a private painter for one-button rendering. A connected painter receives your styling prompt and may incur charges. Check the result for accuracy.</p>
- <input id="endpoint" type="url" style="width:100%" placeholder="Private HTTPS painter URL" value="${esc(endpoint)}"><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Painter passcode" value="${esc(token)}"><button onclick="connect()">Apply</button><button onclick="$('endpoint').value='';connect()">Use local</button></div><p>Passcode lasts until reload. Never enter a provider API key here.</p>
+ <input id="endpoint" type="url" style="width:100%" placeholder="Private HTTPS painter URL" value="${esc(endpoint===studioURL?'':endpoint)}"><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Painter passcode"><button onclick="connect()">Apply</button><button onclick="$('endpoint').value='';connect()">Use local</button></div><p>Passcode lasts until reload. Never enter a provider API key here.</p></details>
  <h3>Keep your work</h3><p>Saved in this browser or app on this device. Export before clearing storage, uninstalling or changing devices. Restore merges missing records and keeps existing ones.</p>
  <div class="row"><button onclick="backup()">Export backup</button><label>Restore backup <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>
- <h3>GTA Salon · 0.1.0</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.apk" download>Android APK</a><a href="GTA-Salon.exe" download>Windows EXE</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
+ <h3>GTA Salon · 0.2.0</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.apk" download>Android APK</a><a href="GTA-Salon.exe" download>Windows EXE</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
+}
+function useLocal(){endpoint='';token='';localStorage.removeItem('gtaSalon.painter');modal.close();refresh()}
+async function readCode(file){
+ if(!file)return
+ if(file.size>256){$('authStatus').textContent='Select the private studio text file.';return}
+ $('salonCode').value=(await file.text()).trim()
+ await activatePainter()
+}
+async function activatePainter(){
+ const value=$('salonCode').value.trim(),msg=$('authStatus'),button=$('unlock')
+ if(!/^[0-9a-f]{32}$/i.test(value)){msg.textContent='Use the private 32-character studio code.';return}
+ button.disabled=true;msg.textContent='Checking access…'
+ try{
+ const r=await fetch(studioURL+'check',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+value}})
+ if(!r.ok){msg.textContent=r.status===401?'Incorrect studio code.':'Painter unavailable. Please retry.';return}
+ if(!modal.open||!button.isConnected)return
+ endpoint=studioURL;token=value;localStorage.setItem('gtaSalon.painter',endpoint)
+ $('salonCode').value='';modal.close();refresh();tell('AI painter ready. Choose Paint portrait.')
+ }catch{msg.textContent='Could not reach the studio. Check your connection.'}
+ finally{button.disabled=false}
 }
 function connect(){let v=$('endpoint').value.trim();if(v&&!/^https:\/\//.test(v))return tell('Use an HTTPS endpoint')
- endpoint=v;token=v?$('token').value:'';localStorage.setItem('gtaSalon.painter',v);modal.close();refresh()}
-async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.1.0')return tell('You have the latest version.');if(confirm('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
+ endpoint=v;token=v&&v!==studioURL?$('token').value:'';localStorage.setItem('gtaSalon.painter',v);modal.close();refresh()}
+async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.2.0')return tell('You have the latest version.');if(confirm('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
 const toData=b=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})
 async function download(b,name){
  if(window.SalonFiles){SalonFiles.save(name,(await toData(b)).split(',')[1]);return}

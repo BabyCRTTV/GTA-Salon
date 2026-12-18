@@ -33,7 +33,7 @@ with page.expect_download() as d: ev('backup()')
 d.value.save_as('backup-test.json')
 ev("tx(stores,o=>{for(let k of stores)o(k).clear()})")
 ev("settings()")
-page.locator('input[type=file]').set_input_files('backup-test.json')
+page.locator('input[accept=".json"]').set_input_files('backup-test.json')
 for _ in range(100):
  if ev("all('album').then(r=>r.length)") == 1: break
  page.wait_for_timeout(50)

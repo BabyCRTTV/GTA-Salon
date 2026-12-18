@@ -8,13 +8,13 @@ An independent, unofficial styling toy for fictional adults. No affiliation with
 
 The public version starts with a local poster compositor. The soft mirror and local posters use original illustrated assets. There are 20 base looks and 16 scenic families. Hair, complexions, clothing colors, some cosmetics, accessories, lighting and weather are approximations. Many cuts share a silhouette. Wardrobes share clothes, poses and expressions are fixed, the widest crop is a bust, and local posters omit pets, nails, tattoos and many accessories. The local result does not render every ticket item.
 
-**For complete directions** open Ticket, copy the prompt to your preferred image painter and import the finished image while the selections are still in place. For one-button custom painting, connect a private HTTPS endpoint in Settings. Generated details, lettering and anatomy can vary. Review before moving to the Album.
+### AI painting in 0.2.0
 
-### Optional private painter
+Choose **Enable AI painter** under the mirror or open Settings. Select your private studio code file or paste its contents and press Enable AI. Choose **Paint portrait** to send the styling ticket to the studio Worker. The resulting image goes to the Runway. Check anatomy, lettering and small details before moving a favorite to the Album. The mirror remains a local approximation. Access lasts until you reload. Choose Use local posters to disconnect.
 
-The sample [Worker](native/painter.mjs) calls the OpenAI Images API. It is not deployed or funded by this project. It requires an API account with model access and incurs usage charges. To use your own Worker, create one in Cloudflare, paste the module, configure secret bindings OPENAI_API_KEY and SALON_PASS (a new long random passcode), optionally set IMAGE_MODEL, set spending and rate limits, then deploy. Enter the Worker URL and the separate passcode in Studio settings. The passcode is kept in memory until reload. Never put provider keys in this repo, site or game. Keep the passcode private. The service receives prompts only. The default allowed origin is https://babycrttv.github.io.
+The hosted painter uses Cloudflare Workers AI with FLUX.2 Klein 4B. Requests use the account owner's shared allowance and can incur overages on paid plans. No provider key is required in the client. Keep the studio code private. Only a SHA-256 digest of a randomly generated high-entropy passcode is configured on the Worker as PASS_HASH. The Worker uses an AI binding named AI. No prompt or image is written to a database by the Worker.
 
-Alternatively implement POST with JSON fields prompt and size, returning image/png, image/jpeg or image/webp bytes. Support CORS preflight. When the service fails the game retains selections.
+For a private deployment see [painter.mjs](native/painter.mjs). Configure your own origin, AI binding and PASS_HASH. Setting a server-only OPENAI_API_KEY opts that deployment into the separately billed OpenAI Images API. The custom URL field accepts an HTTPS painter implementing POST with prompt and size and a raw PNG, JPEG or WebP response. Never put any API key or studio code in public files.
 
 ## Data and updates
 

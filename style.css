@@ -34,3 +34,5 @@ dialog{margin:auto;width:min(760px,95%);max-height:90dvh;color:inherit;backgroun
 #mirror canvas.pair{object-fit:contain;object-position:center;background:linear-gradient(#391d20,#180c11)}
 #modes button{padding:7px 6px}#modes{gap:2px}
 }
+#engine{display:block;color:var(--gold)}
+@media(max-width:800px){#engine{font-size:11px}#modes button{padding:6px 4px}.center{overflow-y:auto}}
