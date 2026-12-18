@@ -1,6 +1,6 @@
 const art={}
 const ready=Promise.all(['mirror','poster','sunset','scenes','her','him'].map(k=>{
- let im=art[k]=new Image();im.src=k+'.webp';return im.decode()
+ let im=art[k]=new Image();im.src=k+'.webp?v=1';return im.decode()
 }))
 const rgb=h=>h.slice(1).match(/../g).map(x=>parseInt(x,16))
 const canvas=(w,h=w)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
