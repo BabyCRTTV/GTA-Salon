@@ -10,17 +10,19 @@ function type(c,man){
 }
 function portrait(p,final){
  const man=p.Model==='Man',idx=type(p.Cut,man),atlas=idx>=0
- let c=canvas(800),ctx=c.getContext('2d'),im=atlas?art[man?'him':'her']:art[final?'poster':'mirror']
+ // Keep the original mirror pixels. Color masks and overlays use 800-unit coordinates.
+ const side=atlas||final?800:art.mirror.naturalHeight, ratio=side/800
+ let c=canvas(side),ctx=c.getContext('2d'),im=atlas?art[man?'him':'her']:art[final?'poster':'mirror']
  if(atlas){let n=im.width/3;ctx.drawImage(im,n*(idx%3)+5,n*Math.floor(idx/3)+5,n-10,n-10,0,0,800,800)}
- else ctx.drawImage(im,man?887:0,0,887,887,0,0,800,800)
- let data=ctx.getImageData(0,0,800,800),d=data.data
+ else ctx.drawImage(im,man?im.height:0,0,im.height,im.height,0,0,side,side)
+ let data=ctx.getImageData(0,0,side,side),d=data.data
  const [hc,tc]=(p.ColorHex?[p.ColorHex]:dye[p.Color]||dye['Dark brown']).map(rgb),skin=rgb(p['Skin tone']),main=rgb(shade(p,'Main')||['#9d2545','#163448','#246963','#b24c32','#6d335e','#494453'][Object.keys(outfits).indexOf(p.Theme)%6]||'#663843'),second=rgb(shade(p,'Second')||'#fff6ee'),trim=shade(p,'Accent')&&rgb(shade(p,'Accent'))
  let [cx,ey,unit]=atlas?(man?[406,272,62]:[[415,250,60],[400,253,60],[410,260,60],[423,282,60],[404,300,60],[420,282,60],[420,226,60],[405,234,60],[410,245,60]][idx]):(man?(final?[386,187,43]:[434,194,45]):final?[416,204,44]:[376,213,44])
  let beard=man&&p.Beard&&p.Beard!=='Clean-shaven'?p.Beard:''
  let lip=p.Lips?rgb(palette[p.Lips]):p['Full face']?rgb('#ba2443'):null
  for(let j=0;j<d.length;j+=4){
  if(!d[j+3])continue
- let r=d[j],g=d[j+1],b=d[j+2],x=j/4%800,y=Math.floor(j/3200),color,v,glow=0
+ let r=d[j],g=d[j+1],b=d[j+2],x=(j/4%side)/ratio,y=Math.floor(j/(4*side))/ratio,color,v,glow=0
  if(b>r*1.18&&b>g*1.12){
  let mix=0
  if(tc)mix=/split/.test(p.Color)?+(x>cx):/money/.test(p.Color)?+(x>cx-2.6*unit&&x<cx-1.15*unit):/roots/.test(p.Color)?Math.max(0,1-y/160):/ends|ombr|balay/.test(p.Color)?Math.min(1,Math.max(0,(y/(man?180:550)-.48)*2)):Math.pow(Math.abs(Math.sin(x/29+y/71)),8)
@@ -40,7 +42,7 @@ function portrait(p,final){
  if(beard){
  let moustache=/mustache|Van Dyke|Balbo|Goatee|Anchor|beard|stubble|Garibaldi|Ducktail/i.test(beard),chin=!/mustache$/i.test(beard),jaw=!/Goatee|Van Dyke|Circle|Soul|Anchor|Balbo/i.test(beard)
  for(let i=0;i<d.length;i+=4){
- let x=Math.abs((i/4%800-cx)/unit),y=(Math.floor(i/3200)-ey)/unit
+ let x=Math.abs(((i/4%side)/ratio-cx)/unit),y=(Math.floor(i/(4*side))/ratio-ey)/unit
  if(y<.55||y>3.67||x>2.2||!d[i+3]||d[i]<=d[i+2])continue
  let edge=3.53-.33*x*x,inside=(jaw&&chin&&y<edge&&y>2.88-.43*x*x)||(chin&&x<.72&&y>2.41&&y<edge)||(moustache&&x<.99&&y>1.48+.16*x&&y<1.78+.18*x)
  if(!inside)continue
@@ -49,7 +51,7 @@ function portrait(p,final){
  }
  }
  ctx.putImageData(data,0,0)
- ctx.translate(cx,ey);ctx.scale(unit,unit)
+ ctx.scale(ratio,ratio);ctx.translate(cx,ey);ctx.scale(unit,unit)
  function oval(x,y,w,h,c,stroke=0){ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);if(stroke){ctx.lineWidth=stroke;ctx.strokeStyle=c;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}}
  let bi=brows.indexOf(p.Brows)
  for(let side of [-1,1]){
@@ -95,10 +97,16 @@ function sceneIndex(b){
 }
 function render(s,final=false){
  let w=s.couple?1200:800,h=1000,c=canvas(w,h),ctx=c.getContext('2d'),sc=s.scene,n=sceneIndex(sc.Backdrop),a=art.scenes.width/4
+ if(!final){
+  const density=Math.min(1.5,Math.max(1,(window.devicePixelRatio||1)*.6))
+  c.width=Math.round(w*density);c.height=Math.round(h*density)
+  ctx.scale(density,density)
+  ctx.imageSmoothingQuality='high'
+ }
  ctx.filter=final?'saturate(1.14)':'blur(3px)'
  if(!final&&sc.Backdrop==='Sunset salon')ctx.drawImage(art.sunset,-8,-8,w+16,h+16)
  else ctx.drawImage(art.scenes,n%4*a+2,Math.floor(n/4)*a+2,a-4,a-4,-9,-9,w+18,h+18)
- ctx.filter=final?'contrast(1.06)':'blur(.85px) saturate(.91)'
+ ctx.filter=final?'contrast(1.06)':'saturate(.91)'
  s.people.slice(0,s.couple?2:1).forEach((p,i)=>{
  let z=(sc.Framing==='Close-up'?1280:sc.Framing==='Full body'?1000:1040)*(s.couple?.86:1),base=type(p.Cut,p.Model==='Man')<0
  let dx=base&&!final?(p.Model==='Man'?-.04:.028):0

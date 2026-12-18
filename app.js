@@ -30,11 +30,16 @@ function drawUI(){
  options()
 }
 let choices=[]
+const pickerCards=[]
 function options(){
  let p=target(),box=$('scroll'),pos=box.scrollTop
  if(station==='Character'){
  box.innerHTML='<h3>Choose your model</h3><div class="grid">'+['Woman','Man'].map((n,i)=>btn('<canvas></canvas>'+n,'model('+i+')',p.Model===n,'model')).join('')+'</div><h3>Skin tone</h3><div class="tones">'+tones.map((v,i)=>'<button aria-label="Tone '+(i+1)+'" style="background:'+v+'" class="'+(p['Skin tone']===v?'on':'')+'" onclick="tone('+i+')"></button>').join('')+'</div><p>Choose any station to start styling. You can change your model at any time.</p><button onclick="go(\'Hair\')">Style hair &nbsp; →</button>'
- box.querySelectorAll('canvas').forEach((c,i)=>{c.width=c.height=350;c.getContext('2d').drawImage(portrait(person(i),false),0,0,350,350)})
+ box.querySelectorAll('canvas').forEach((slot,i)=>{
+  // Retain the native-resolution canvas across station and skin tone changes.
+  pickerCards[i] ??= portrait(person(i),false)
+  slot.replaceWith(pickerCards[i])
+ })
  return
  }
  let values=menus[station][key],group=Array.isArray(values)?{'':values}:values
@@ -142,7 +147,7 @@ function settings(){
  <input id="endpoint" type="url" style="width:100%" placeholder="Private HTTPS painter URL" value="${esc(endpoint===studioURL?'':endpoint)}"><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Painter passcode"><button onclick="connect()">Apply</button><button onclick="$('endpoint').value='';connect()">Use local</button></div><p>Passcode lasts until reload. Never enter a provider API key here.</p></details>
  <h3>Keep your work</h3><p>Saved in this browser or app on this device. Export before clearing storage, uninstalling or changing devices. Restore merges missing records and keeps existing ones.</p>
  <div class="row"><button onclick="backup()">Export backup</button><label>Restore backup <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>
- <h3>GTA Salon · 0.2.0</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.apk" download>Android APK</a><a href="GTA-Salon.exe" download>Windows EXE</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
+ <h3>GTA Salon · 0.2.1</h3><div class="row"><button onclick="updateGame()">Check for updates</button><a href="GTA-Salon.apk" download>Android APK</a><a href="GTA-Salon.exe" download>Windows EXE</a><a href="https://github.com/BabyCRTTV/GTA-Salon">GitHub</a></div><p>Independent fan project. No affiliation with Rockstar Games.</p>`)
 }
 function useLocal(){endpoint='';token='';localStorage.removeItem('gtaSalon.painter');modal.close();refresh()}
 async function readCode(file){
@@ -166,7 +171,7 @@ async function activatePainter(){
 }
 function connect(){let v=$('endpoint').value.trim();if(v&&!/^https:\/\//.test(v))return tell('Use an HTTPS endpoint')
  endpoint=v;token=v&&v!==studioURL?$('token').value:'';localStorage.setItem('gtaSalon.painter',v);modal.close();refresh()}
-async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.2.0')return tell('You have the latest version.');if(confirm('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
+async function updateGame(){let r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return tell('Could not check for updates');let v=await r.json();if(v.version==='0.2.1')return tell('You have the latest version.');if(confirm('Load '+v.version+'? Your work stays on this device.')){await (await navigator.serviceWorker?.getRegistration())?.update();location.reload()}}
 const toData=b=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})
 async function download(b,name){
  if(window.SalonFiles){SalonFiles.save(name,(await toData(b)).split(',')[1]);return}
