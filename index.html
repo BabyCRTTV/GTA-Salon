@@ -1,10 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#241517">
-<title>GTA Salon • Sunset Studio</title><link rel="stylesheet" href="style.css?v=3"><link rel="icon" href="icon.png"></head>
-<body><header><div class="logo"><b>GTA</b> <i>Salon</i></div><nav><button class="on" onclick="modal.close()">Studio</button><button onclick="gallery('run')">Runway</button><button onclick="gallery('album')">Lookbook Album</button><button onclick="gallery('looks')">Saved looks</button></nav><button onclick="settings()" id="gear" aria-label="Studio settings and downloads">⚙︎</button></header>
-<main><aside><small>Stations</small><div id="stations"></div></aside>
-<section class="center"><div class="line"><div id="modes" class="row"></div><button onclick="deck()" id="draw">✧ &nbsp;Client briefs</button></div>
-<div id="pin"></div><div class="frame"><div id="mirror"></div><div class="badge">✦ &nbsp; LIVE MIRROR</div><button id="zoom" onclick="showTicket()" aria-label="View portrait ticket">☷ &nbsp; Ticket</button></div>
-<div class="line actions"><button onclick="saveLook()">♡ &nbsp; Save look</button><button class="primary" id="paint" onclick="paint()">✦ &nbsp; Paint portrait</button></div><button id="engine" onclick="settings()"></button></section>
-<section class="panel"><div id="heading"></div><div id="tabs"></div><div id="scroll"></div></section></main>
-<dialog id="modal"></dialog><div role="status" id="notice"></div><script src="catalog.js"></script><script src="ticket.js?v=2"></script><script src="render.js?v=3"></script><script src="app.js?v=3"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1b0e20">
+<title>GTA Salon • Ocean Drive</title><link rel="icon" href="icon.png">
+<link rel="preload" href="ui/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=30"><link rel="stylesheet" href="collections.css?v=30"></head>
+<body>
+<div id="floor" hidden>
+ <canvas id="room" aria-label="Ocean Drive 3D salon. Drag to look around and use WASD to move." tabindex="0"></canvas>
+ <div id="pins"></div>
+ <div class="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div><div>Drag to look</div><div><kbd>E</kbd> Use station</div><div class="secondaryControl"><kbd>L</kbd> Lights</div><div class="secondaryControl"><kbd>H</kbd> Hide UI</div><button onclick="directory()"><kbd>M</kbd> Floor plan</button></div>
+ <button id="use" hidden></button>
+ <div id="entry"><small>Ocean Drive</small><h1>Welcome to<br>the salon</h1><p>Walk up to a station or open the styling studio.</p><button class="primary" onclick="salonVisit('Character')">Start styling <i data-i="arrow-right"></i></button><button onclick="explore()">Explore in 3D</button></div>
+ <div id="loading" hidden><img src="wordmark.webp" alt="GTA Salon"><p id="loadText">Opening the salon…</p></div>
+</div>
+<header><img class="brand" alt="GTA Salon" src="wordmark.webp">
+<nav><button id="enter" onclick="enterRoom()"><i data-i="store"></i>Salon</button><button id="studio" class="on" onclick="leaveRoom()"><i data-i="scissors"></i>Studio</button><button onclick="gallery('run')"><i data-i="gallery-horizontal-end"></i>Runway</button><button onclick="gallery('album')"><i data-i="book-open"></i>Lookbook Album</button><button onclick="gallery('looks')"><i data-i="bookmark"></i>Saved looks</button></nav>
+<div class="right"><button id="engine" onclick="settings()"></button><button id="fullscreen" onclick="fullScreenGame()" aria-label="Fullscreen" title="Fullscreen"><i data-i="maximize-2"></i></button><button onclick="settings()" id="gear" aria-label="Studio settings and downloads"><i data-i="settings"></i></button></div>
+</header>
+<main><aside><div class="rail surface"><small>Stations</small><div id="stations"></div></div>
+<button id="draw" onclick="deck()"><i data-i="layers"></i><strong>Client briefs</strong><span id="pin">Draw a card</span></button></aside>
+<section class="center">
+<div class="frame"><div id="mirror"></div><div id="modes"></div>
+<div class="mirrorBar">
+<div><button id="undo" title="Undo (Ctrl + Z)" aria-label="Undo" onclick="stepHistory(-1)"><i data-i="undo-2"></i></button><button id="redo" title="Redo (Ctrl + Y)" aria-label="Redo" onclick="stepHistory(1)"><i data-i="redo-2"></i></button></div>
+<div><button id="compare" title="Hold to see previous edit" aria-label="Hold to compare"><i data-i="columns-2"></i></button><button title="Inspect mirror" aria-label="Enlarge mirror" onclick="inspectMirror()"><i data-i="scan"></i></button><button id="zoom" onclick="showTicket()" aria-label="View portrait ticket"><i data-i="ticket-check"></i> Ticket</button></div>
+</div></div>
+<div class="actions"><button onclick="saveLook()"><i data-i="bookmark"></i>Save look</button><button class="primary" id="paint" onclick="paint()"><i data-i="paintbrush"></i>Paint portrait</button></div>
+</section>
+<section class="panel surface"><div id="heading"></div><div id="tabs"></div><div id="scroll"></div></section></main>
+<dialog id="modal"></dialog><dialog id="ask"></dialog><div role="status" id="notice"></div>
+<script src="ui/icons.js"></script><script src="catalog.js"></script><script src="ticket.js?v=2"></script><script src="render.js?v=30"></script><script src="samples.js"></script><script src="app.js?v=30"></script><script src="styling.js?v=30"></script><script src="collections.js?v=30"></script><script src="floor.js?v=30"></script></body></html>

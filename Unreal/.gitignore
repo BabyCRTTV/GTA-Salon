@@ -1,0 +1,17 @@
+.vs/
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+BuildOutput/
+*.sln
+*.VC.db
+*.suo
+*.blend1
+*.log
+**/__pycache__/
+*.pyc
+SourceArt/Salon.blend
+SourceArt/Salon.glb
+Content/Salon/*.uasset
+Content/Salon/**/*.uasset

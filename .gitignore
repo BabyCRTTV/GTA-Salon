@@ -1,0 +1,12 @@
+node_modules/
+backup-test.json
+*.idsig
+*.p12
+*.jks
+*.keystore
+.env*
+GTA-Salon-Painter.txt
+*.blend1
+**/__pycache__/
+Gallery/Images/
+

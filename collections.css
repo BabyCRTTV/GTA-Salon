@@ -1,0 +1,143 @@
+/* Runway, Album and client brief deck */
+dialog.salonCollection {
+ --collectionGap:clamp(14px,2.2vw,26px);
+ --collectionMuted:var(--muted,#d2bbd0);
+ width:min(94vw,960px);
+ max-width:94vw;
+ max-height:92dvh;
+ padding:0 var(--collectionGap) var(--collectionGap);
+ overflow:auto;
+ overscroll-behavior:contain;
+ color:#fff7ed;
+ background:radial-gradient(ellipse at 90% 0%,#6a204447,transparent 60%),var(--panel,#231626);
+ border:1px solid #ffd9af40;
+ border-radius:23px;
+ box-shadow:0 20px 120px #080415d9;
+}
+.salonCollection>.line:first-child {
+ position:sticky;
+ z-index:5;
+ top:0;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:13px var(--collectionGap);
+ margin:0 calc(-1 * var(--collectionGap));
+ background:linear-gradient(102deg,#27162efd,#331a32fd);
+ border-bottom:1px solid var(--line);
+}
+.salonCollection>.line:first-child h2 {margin:0;color:#fff4dc;font:800 clamp(26px,3vw,36px)/1.15 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.salonCollection p {line-height:1.45}
+.salonCollection button {touch-action:manipulation}
+.salonCollection :is(.collectionTools,.collectionActions,.collectionPages,.briefPinned,.briefTabs,.collectionEdit,.briefStatus,.collectionTags) {display:flex;gap:9px;align-items:center}
+.salonCollection :is(.collectionTools,.briefPinned,.briefStatus) {justify-content:space-between}
+.collectionTools {padding:14px 0;color:var(--collectionMuted);font-size:14px}
+.collectionPages {font-size:13px;font-variant-numeric:tabular-nums}
+.collectionPages button {font-size:20px;padding:0;width:38px;height:38px;color:#fff5e3}
+.salonCollection button.collectionQuiet {padding:8px 5px;color:var(--collectionMuted);min-height:38px;border:0;background:transparent;font-size:14px}
+.salonCollection button.collectionQuiet:hover {color:var(--gold)}
+.collectionEdit button.collectionQuiet:last-child {color:#ff93ae}
+.collectionGrid,.briefCards {display:grid;gap:14px}
+.collectionGrid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.briefCards {grid-template-columns:repeat(3,minmax(0,1fr))}
+.salonCollection :is(button.collectionCard,button.briefCard) {display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:14px;padding:0;overflow:hidden;min-width:0;background:#fff2fb08;color:#fff6eb;white-space:normal;transition:border-color .18s,background-color .18s}
+.salonCollection :is(button.collectionCard:hover,button.briefCard:hover,button.briefCard.on) {border-color:var(--pink);background-color:#fa68ad18}
+.collectionPreview {display:grid;place-items:center;background:#221322;aspect-ratio:4/5;width:100%;overflow:hidden}
+.collectionPreview.pairPreview {background:linear-gradient(120deg,#4e233e,#1c1738)}
+.collectionPreview :is(img,canvas) {display:block;grid-area:1/1;object-fit:cover;object-position:50% 30%;width:100%;height:100%;min-height:0;min-width:0;max-height:none;border-radius:0;transition:transform .25s}
+.collectionPreview.pairPreview :is(img,canvas) {object-fit:contain;object-position:center}
+.collectionPreview canvas:not(.previewReady) {opacity:0}
+.collectionCard:hover .collectionPreview :is(img,canvas) {transform:scale(1.045)}
+.collectionWords {display:grid;gap:4px;width:100%;padding:13px;overflow:hidden}
+.collectionWords>* {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.collectionWords b {font-size:16px}
+.collectionWords span {font-size:13px;color:var(--collectionMuted)}
+.collectionSplit {display:grid;grid-template-columns:minmax(0,1fr) minmax(243px,.62fr);gap:var(--collectionGap);align-items:center}
+.collectionStage {display:grid;place-items:center;position:relative;min-width:0;overflow:hidden}
+.salonCollection .collectionFull {display:block;cursor:zoom-in;background:none;border:0;padding:0;width:100%;border-radius:0;touch-action:auto}
+.collectionFull:focus-visible {outline-offset:-3px}
+.collectionStage :is(img,canvas) {width:auto;max-width:100%;height:auto;display:block;max-height:65dvh;object-fit:contain;user-select:none;margin:0 auto;border-radius:9px}
+.collectionInfo {align-self:center;overflow-wrap:anywhere;min-width:0}
+.salonCollection :is(.collectionInfo,.briefPinned) small {font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);font-weight:600}
+.salonCollection :is(.collectionInfo,.collectionBlank) h3 {font:800 clamp(30px,4vw,46px)/1.05 "Barlow Condensed",sans-serif;color:#fff6e8;margin:7px 0 15px}
+.salonCollection .collectionTags {flex-wrap:wrap;gap:6px}
+.collectionTags span {font-size:12px;padding:5px 9px;border-radius:9px;background:#f6d6fc12;color:var(--collectionMuted)}
+.commission,.briefPinned {border-left:2px solid var(--pink);padding:8px 12px;background:#fc61a90c;margin:15px 0 0}
+.salonCollection :is(.commission,.briefPinned) p {color:#fff6eb;margin:2px 0 0}
+.salonCollection .collectionActions {margin:18px 0 4px;flex-wrap:wrap}
+.collectionActions button {flex:1 1 115px;padding:11px 8px;font-size:15px}
+.salonCollection :is(.collectionActions,.collectionBlank,.collectionTools) button.primary {background:linear-gradient(100deg,var(--pink),#ff9673 72%,#ffc16f);font-weight:700;color:#2e0c22;min-height:44px;border:0;box-shadow:none}
+.salonCollection .collectionActions button.primary {flex:1 1 100%}
+.collectionNote:empty {display:none}
+.salonCollection .collectionNote {margin:8px 0 0;font-size:14px;color:var(--gold)}
+.salonCollection .collectionEdit {justify-content:space-between}
+.collectionInfo details {border-top:1px solid var(--line);padding:12px 0 0;margin:6px 0 0}
+.collectionInfo summary {font-size:14px;margin:0;cursor:pointer}
+.collectionInfo pre {font-size:13px;line-height:1.6;max-height:40dvh;white-space:pre-wrap;overflow:auto}
+.collectionBlank {display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;min-height:330px;background:linear-gradient(75deg,#210e25eb,#200f2575 65%,#150d1a0a),url('sunset.webp?v=1') center 53%/cover;border-radius:16px;margin-top:var(--collectionGap);padding:clamp(20px,5vw,46px)}
+.salonCollection .collectionBlank h3 {max-width:18ch;margin:0}
+.salonCollection .collectionBlank p {max-width:35ch;color:#fae2e7;margin:12px 0 20px}
+dialog.collectionZoom {width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;margin:0;background:#130c19f5;overflow:hidden}
+dialog.collectionZoom img {width:100%;height:100%;max-height:100%;object-fit:contain;display:block;border:0;border-radius:0}
+dialog.collectionZoom button {position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));border-radius:50%;background:#211327dd;color:white;height:46px;width:46px;padding:0}
+.salonCollection .briefTabs {gap:3px;border-radius:12px;padding:3px;background:#09031650}
+.briefTabs button {font-size:14px;border:0;padding:9px 14px;background:transparent;border-radius:9px}
+.briefTabs button.on {background:#f276ab30;color:var(--gold)}
+.briefPic {position:relative;isolation:isolate;width:100%;height:clamp(100px,11vw,128px);display:flex;align-items:flex-end;overflow:hidden}
+.briefPic::after {content:'';background:url('scenes.webp?v=1') var(--tile)/400% 400% no-repeat;aspect-ratio:1;width:101%;position:absolute;z-index:-2;left:50%;top:50%;transform:translate(-50%,-50%)}
+.briefPic::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#1e1028f2,#21112560 50%,#2111250a)}
+.briefPic b {font:800 clamp(20px,2vw,27px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-shadow:0 2px 5px #12061780;padding:0 15px 10px}
+.briefText b {display:none}
+.briefText {display:block;flex:1;padding:15px;font-size:15px;line-height:1.4}
+.briefStatus {padding:0 15px 14px;font-size:13px;color:var(--gold);width:100%}
+.briefStatus span+span {color:#ffa9c1}
+@keyframes salonUnveil {from{opacity:0;transform:scale(.97);filter:brightness(1.65)}to{opacity:1;transform:none;filter:none}}
+@keyframes salonWords {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .galleryReveal .collectionStage {animation:salonUnveil .56s ease-out both}
+ .galleryReveal .collectionInfo {animation:salonWords .35s ease-out .18s both}
+}
+@media(max-width:800px){
+ .collectionGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .briefCards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .collectionSplit {display:block}
+ .collectionStage :is(img,canvas) {max-height:45dvh}
+ .collectionInfo {margin-top:14px}
+ .salonCollection .collectionActions {gap:6px;margin-top:12px}
+ .collectionActions button {font-size:14px;min-height:42px;flex:1 1 38%}
+ .collectionGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .collectionWords {padding:10px}
+ .collectionWords b {font-size:15px}
+ .collectionWords span {font-size:12px}
+ .collectionTools {padding:8px 0}
+ .collectionTools .primary {padding:10px}
+ .salonCollection .collectionInfo h3 {margin:5px 0 9px}
+ .briefTabs button {padding:9px}
+}
+@media(max-width:470px){
+ .salonCollection button.briefCard {display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto 1fr auto}
+ .briefPic {grid-column:1;grid-row:1/4;min-height:128px;height:100%;background-size:auto 400%;background-color:#321a34}
+ .briefPic::after {height:101%;width:auto}
+ .briefPic b {display:none}
+ .briefText b {display:block;color:var(--gold);font:800 18px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 4px}
+ .briefText {grid-row:1/3;padding:14px;font-size:14px}
+ .briefStatus {grid-row:3;align-self:end;font-size:12px;padding:0 14px 12px}
+ .briefCards {grid-template-columns:minmax(0,1fr);gap:10px}
+}
+@media(max-width:365px){
+ .salonCollection button.briefCard {grid-template-columns:70px minmax(0,1fr)}
+ .briefText {padding:11px}
+ .briefStatus {padding:0 11px 10px}
+}
+
+dialog.salonCollection:has(.collectionCard:only-child) {max-width:min(94vw,396px)}
+.collectionGrid:has(.collectionCard:only-child) {grid-template-columns:minmax(0,1fr)}
+.collectionCard:only-child .collectionPreview {max-height:46dvh}
+@media(min-width:641px){
+ dialog.salonCollection:has(.collectionCard:nth-child(2):last-child) {max-width:min(94vw,640px)}
+ .collectionGrid:has(.collectionCard:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+ dialog.salonCollection:has(.collectionCard:nth-child(3):last-child) {max-width:min(94vw,812px)}
+ .collectionGrid:has(.collectionCard:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

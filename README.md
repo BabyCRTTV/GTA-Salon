@@ -1,16 +1,28 @@
-# GTA Salon • Sunset Studio
+# GTA Salon • Ocean Drive
 
-[Play in your browser](https://babycrttv.github.io/GTA-Salon/) · [Android APK](https://babycrttv.github.io/GTA-Salon/GTA-Salon.apk) · [Windows x64](https://babycrttv.github.io/GTA-Salon/GTA-Salon.exe)
+[Enter the 3D salon](https://babycrttv.github.io/GTA-Salon/?v=0.3.0)  ·  [Go straight to styling](https://babycrttv.github.io/GTA-Salon/?view=studio)  ·  [Windows web launcher](https://babycrttv.github.io/GTA-Salon/GTA-Salon.exe)  ·  [Unreal 5.6 project](Unreal/README.md)  ·  [Blender scene](Gallery/OceanDrive.blend)
 
-An independent, unofficial styling toy for fictional adults. No affiliation with Rockstar Games. Choose a model and complexion, visit stations in any order, then paint a portrait for the Runway. Use Client briefs for optional ideas.
+![Desktop game in the 3D salon](Gallery/desktop.jpg)
 
-## Two render paths
+Build a solo or couple look in a sunset salon. Drop by any station, draw a client brief, experiment in the mirror and hang your latest Runway portrait on the wall. No deadlines, scores or grading. An independent fan project for fictional adults, unaffiliated with Rockstar Games.
+
+## Two ways to explore the salon
+
+The **desktop preview** runs in WebGL 2 on GitHub Pages. The existing Windows launcher opens it in Edge or your default browser. Choose Explore in 3D, then use WASD, mouse drag and E. M opens the floor plan, Shift walks faster, L changes room lighting, H hides the interface, Home returns to the entrance, K opens briefs and R opens the Runway. Press Escape to switch between floor and studio. Use Ctrl+Z and Ctrl+Y to undo and redo styling edits. Gamepads can move around the room.
+
+The **Unreal Engine 5.6 Windows edition** includes C++ gameplay, a Blender model, material importer, a room guide and a live portrait wall. It uses the hosted studio in a Chromium panel. This is an uncompiled project. Native building and testing require a Windows UE installation. Read [Windows setup](Unreal/README.md) and [the Codex handoff](AGENTS.md). The root executable launches the desktop preview.
+
+Both use the same original Blender environment and 15 station locations. The characters in the mirror and finished portraits are illustrations. There is no full 3D avatar rig in this version.
+
+![Character styling screen with wardrobe](Gallery/studio.jpg)
+
+## Painting
 
 The public version starts with a local poster compositor. The soft mirror and local posters use original illustrated assets. There are 20 base looks and 16 scenic families. Hair, complexions, clothing colors, some cosmetics, accessories, lighting and weather are approximations. Many cuts share a silhouette. Wardrobes share clothes, poses and expressions are fixed, the widest crop is a bust, and local posters omit pets, nails, tattoos and many accessories. The local result does not render every ticket item.
 
-### AI painting in 0.2.0
+### AI painting
 
-Choose **Enable AI painter** under the mirror or open Settings. Select your private studio code file or paste its contents and press Enable AI. Choose **Paint portrait** to send the styling ticket to the studio Worker. The resulting image goes to the Runway. Check anatomy, lettering and small details before moving a favorite to the Album. The mirror remains a local approximation. Access lasts until you reload. Choose Use local posters to disconnect.
+Choose **Enable AI** in the header or open Settings. Select your private studio code file or paste its contents and press Enable AI. Choose **Paint portrait** to send the styling ticket to the studio Worker. The resulting image goes to the Runway. Check anatomy, lettering and small details before moving a favorite to the Album. The mirror remains a local approximation. Access lasts until you reload. Choose Use local posters to disconnect.
 
 The hosted painter uses Cloudflare Workers AI with FLUX.2 Klein 4B. Requests use the account owner's shared allowance and can incur overages on paid plans. No provider key is required in the client. Keep the studio code private. Only a SHA-256 digest of a randomly generated high-entropy passcode is configured on the Worker as PASS_HASH. The Worker uses an AI binding named AI. No prompt or image is written to a database by the Worker.
 
@@ -20,7 +32,7 @@ For a private deployment see [painter.mjs](native/painter.mjs). Configure your o
 
 IndexedDB database gtaSalon.vault holds run, album, looks and history independently on each origin and browser profile. Portraits include their immutable ticket and the original image blob. Send to Album verifies uniqueness by SHA-256, inserts the blob and removes that one Runway item in a single transaction. The Album has no delete or bulk transfer button. Backups merge missing records only. Export in Settings before changing devices, clearing data or uninstalling. Storage can be evicted. No cloud sync.
 
-Android 8+ uses a dedicated WebView with current Android System WebView required. The unsigned Windows executable starts Edge app mode or falls back to the default browser. Both load the Pages game and need internet for first use. Settings checks for web patches. A service worker caches the studio for repeat visits where supported. The wrappers do not replace native binaries automatically.
+The studio is PC-first. Keep your original browser profile to access existing work. Each browser and the Unreal panel use separate storage. A service worker caches the studio and visited room assets. The Settings update check applies to the hosted game.
 
 For patches keep the origin, package ID, storage keys and option names stable, preserve older selections, never rebuild saved images, bump the app and version.json together and change the service worker cache name. Check save and restore before deploying to main.
 
@@ -28,4 +40,14 @@ For patches keep the origin, package ID, storage keys and option names stable, p
 
 Serve the root locally with `python -m http.server 8102`. No npm install required. The app requires a secure context or localhost. Run the smoke test with Python Playwright and Chromium installed using `python native/smoke.py` while serving. Use a fresh profile for tests.
 
-Build Windows from the root with `zig cc -target x86_64-windows-gnu -Os -s -Wl,--subsystem,windows native/windows.c native/app.rc -lshell32 -o GTA-Salon.exe` using Zig 0.13. For Android compile native/Studio.java against API 35, convert classes with d8, package native/AndroidManifest.xml with icon.png at res/drawable/icon.png, add classes.dex, zipalign and sign with apksigner. Keep the original signing key private for all future updates. Never commit signing material.
+Rebuild the Windows browser launcher with `zig cc -target x86_64-windows-gnu -Os -s -Wl,--subsystem,windows native/windows.c native/app.rc -lshell32 -o GTA-Salon.exe` using Zig 0.13.
+
+To rebuild Three.js after code changes, install `three@0.165.0` and `esbuild@0.25.5`, then run `npx esbuild world.js --bundle --minify --outfile=ui/world.min.js`. To refresh the desktop mesh, run the Blender generator and `python Unreal/Tools/WebRoom.py`. Keep cache versions and the packaged chunk list in sw.js aligned with ui/room.json. Third-party font, icon and library licenses are in [ui/licenses.txt](ui/licenses.txt).
+
+## Art
+
+Open [OceanDrive.blend](Gallery/OceanDrive.blend) in Blender 4.3.2 to view the original scene, with cameras on frames 1–5. Render studies below use Blender Cycles with separate showcase lighting.
+
+![Vanity and salon chairs](Gallery/salon-beauty.jpg)
+
+![Clothing and accessory display](Gallery/salon-boutique.jpg)
